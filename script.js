@@ -203,11 +203,16 @@ function clearHL(board, cls = ["hl-from", "hl-to"]) {
 /* =========================================================
    1. HERO — Légal's Mate on loop
    ========================================================= */
+/* Mosaic: draw the small boards, then clone each column's 5 tiles once
+   so the CSS translate(-50%) marquee loops seamlessly. */
+const LEGAL_START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+$$(".grid .board.mini[data-fen]").forEach((b) => renderBoard(b, b.dataset.fen));
+$$(".grid .board.legal").forEach((b) => renderBoard(b, LEGAL_START));
+$$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChild(c.cloneNode(true))));
+
 (function hero() {
-  const board = $("#heroBoard");
-  const movesEl = $("#heroMoves");
-  const pauseBtn = $("#heroPause");
-  const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const boards = $$(".board.legal");
+  const START = LEGAL_START;
   // [from, to, SAN]
   const LINE = [
     ["e2", "e4", "e4"], ["e7", "e5", "e5"], ["g1", "f3", "Nf3"], ["d7", "d6", "d6"],
@@ -215,39 +220,82 @@ function clearHL(board, cls = ["hl-from", "hl-to"]) {
     ["f3", "e5", "Nxe5!"], ["g4", "d1", "Bxd1?"], ["c4", "f7", "Bxf7+"], ["e8", "e7", "Ke7"],
     ["c3", "d5", "Nd5#"],
   ];
-  let paused = false, visible = true;
+  let visible = true;
+  if (!boards.length) return;
 
-  pauseBtn.addEventListener("click", () => {
-    paused = !paused;
-    pauseBtn.textContent = paused ? "▶" : "❚❚";
-    pauseBtn.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
-  });
-  // Stop animating while off-screen (saves battery)
-  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(board);
-
-  const waitIfPaused = async () => { while (paused || !visible || document.hidden) await sleep(200); };
-
-  const notation = (n) =>
-    LINE.slice(0, n).map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}.` : "") + (i === n - 1 ? `<b>${m[2]}</b>` : m[2])).join(" ");
+  // Stop animating while the hero is off-screen (saves battery)
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe($(".hero"));
+  const waitIfHidden = async () => { while (!visible || document.hidden) await sleep(250); };
 
   (async function loop() {
     for (;;) {
-      renderBoard(board, START);
-      movesEl.innerHTML = "&nbsp;";
-      await sleep(1200);
+      boards.forEach((b) => renderBoard(b, START));
+      await sleep(1400);
       for (let i = 0; i < LINE.length; i++) {
-        await waitIfPaused();
+        await waitIfHidden();
         const [f, t] = LINE[i];
-        clearHL(board);
-        await movePiece(board, f, t);
-        sqEl(board, f).classList.add("hl-from");
-        sqEl(board, t).classList.add("hl-to");
-        movesEl.innerHTML = notation(i + 1).split(" ").slice(-6).join(" ");
-        await sleep(i >= 8 ? 1500 : 950); // slow down for the combination
+        boards.forEach((b) => clearHL(b));
+        await Promise.all(boards.map((b) => movePiece(b, f, t, { duration: 380 })));
+        boards.forEach((b) => { sqEl(b, f).classList.add("hl-from"); sqEl(b, t).classList.add("hl-to"); });
+        await sleep(i >= 8 ? 1300 : 800); // slow down for the combination
       }
-      await sleep(3500);
+      await sleep(3200);
     }
   })();
+})();
+
+/* =========================================================
+   Load entrance (ATRIUM timeline, Web Animations API)
+   Header drops, headline lines rise, mosaic columns drift in
+   and hand over to the CSS marquee at exactly 2.1s.
+   ========================================================= */
+(function entrance() {
+  const html = document.documentElement;
+  if (!html.classList.contains("intro") || !Element.prototype.animate) { html.classList.remove("intro"); return; }
+  const EXPO = "cubic-bezier(0.16, 1, 0.3, 1)", QUART = "cubic-bezier(0.25, 1, 0.5, 1)";
+  const HANDOFF = 2.1, CRUISE = 3.42, DRIFT = 8; // s, %/s, %
+  const anims = [];
+  const visibleEl = (el) => el && el.getClientRects().length > 0;
+  const run = (el, frames, o) => {
+    if (!visibleEl(el)) return;
+    anims.push(el.animate(frames, { duration: o.dur * 1000, delay: (o.delay || 0) * 1000, easing: o.ease || EXPO, fill: "both" }));
+  };
+  const drop = (px) => [{ opacity: 0, transform: `translateY(${px}px)` }, { opacity: 1, transform: "none" }];
+  const h1 = $("#h1");
+  h1.classList.add("masking");
+
+  run($("#hdr"), [{ transform: "translateY(calc(-100% - 48px))" }, { transform: "translateY(0)" }], { dur: 0.95 });
+  $$(".util > *").forEach((el, i) => run(el, [{ opacity: 0 }, { opacity: 1 }], { dur: 0.6, delay: 0.32 + i * 0.06, ease: QUART }));
+  run($(".logo"), drop(-10), { dur: 0.8, delay: 0.42, ease: QUART });
+  $$(".mnav > *, .menu-btn").forEach((el, i) => run(el, drop(-8), { dur: 0.7, delay: 0.5 + i * 0.06, ease: QUART }));
+  run($(".hdr .cta"), drop(-8), { dur: 0.7, delay: 0.72, ease: QUART });
+  run($(".kicker"), drop(10), { dur: 0.8, delay: 0.25, ease: QUART });
+  $$(".hero h1 .ln").forEach((el, i) => run(el, [{ transform: "translateY(110%)" }, { transform: "translateY(0)" }], { dur: 1, delay: 0.3 + i * 0.085 }));
+  run($(".hero__p"), drop(14), { dur: 0.9, delay: 0.72, ease: QUART });
+  $$(".acts > *").forEach((el, i) => run(el, drop(12), { dur: 0.8, delay: 0.86 + i * 0.07, ease: QUART }));
+
+  // Columns: cruise speed + quint-out drift, landing on the marquee's start pose
+  const quintOut = (t) => 1 - Math.pow(1 - t, 5);
+  const cols = $$(".grid .col");
+  cols.forEach((col) => {
+    col.style.animationPlayState = "paused";
+    const up = col.classList.contains("c2");
+    const frames = [];
+    for (let k = 0, N = 48; k <= N; k++) {
+      const t = (k / N) * HANDOFF;
+      const off = CRUISE * (HANDOFF - t) + DRIFT * (1 - quintOut(t / HANDOFF));
+      frames.push({ transform: `translate3d(0,${(up ? -50 - off : off).toFixed(3)}%,0)`, opacity: Math.min(1, t / 0.9) });
+    }
+    run(col, frames, { dur: HANDOFF, ease: "linear" });
+  });
+
+  html.classList.remove("intro");
+  setTimeout(() => cols.forEach((c) => (c.style.animationPlayState = "")), HANDOFF * 1000);
+  Promise.all(anims.map((a) => a.finished)).then(() => {
+    anims.forEach((a) => a.cancel());
+    h1.classList.remove("masking");
+    html.dataset.entrance = "done";
+  }).catch(() => {});
 })();
 
 /* =========================================================
@@ -391,7 +439,7 @@ function clearHL(board, cls = ["hl-from", "hl-to"]) {
   function celebrate() {
     if (reducedMotion) return;
     burst.innerHTML = "";
-    const colors = ["#62b52f", "#86d655", "#f3ecdc", "#f6d650"];
+    const colors = ["#66b337", "#ef5d44", "#fcdd71", "#9fd5f7", "#f5f4ef"];
     for (let i = 0; i < 28; i++) {
       const p = document.createElement("i");
       const ang = (Math.PI * 2 * i) / 28, dist = 120 + Math.random() * 120;
@@ -663,18 +711,29 @@ function clearHL(board, cls = ["hl-from", "hl-to"]) {
    Navbar: scrolled state, mobile menu, active link
    ========================================================= */
 (function nav() {
-  const nav = $("#nav"), burger = $("#burger"), links = $("#navLinks");
-  const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 10);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  const hdr = $("#hdr"), btn = $("#menuBtn"), links = $("#mnav");
 
-  const close = () => { links.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); };
-  burger.addEventListener("click", () => {
-    const open = links.classList.toggle("open");
-    burger.setAttribute("aria-expanded", open);
-  });
-  $$("a", links).forEach((a) => a.addEventListener("click", close));
-  document.addEventListener("keydown", (e) => e.key === "Escape" && close());
+  /* Menu panel (tablet + phone): Escape, outside click and link click close it;
+     opening from the keyboard focuses the first link. */
+  const isOpen = () => hdr.hasAttribute("data-open");
+  const open = (focusFirst) => {
+    hdr.setAttribute("data-open", "");
+    btn.setAttribute("aria-expanded", "true");
+    if (focusFirst) setTimeout(() => $("a", links).focus(), 30);
+  };
+  const close = () => { hdr.removeAttribute("data-open"); btn.setAttribute("aria-expanded", "false"); };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); isOpen() ? close() : open(e.detail === 0); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) { close(); btn.focus(); } });
+  document.addEventListener("click", (e) => { if (isOpen() && !hdr.contains(e.target)) close(); });
+  hdr.addEventListener("click", (e) => { if (e.target.closest("a") && isOpen()) close(); });
+
+  // Tuck the header away while scrolling down, bring it back on scroll up
+  let lastY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    hdr.classList.toggle("is-hidden", y > lastY && y > window.innerHeight * 0.6);
+    lastY = y;
+  }, { passive: true });
 
   // Highlight the section currently in view
   const map = new Map($$("a[href^='#']", links).map((a) => [a.getAttribute("href").slice(1), a]));
@@ -693,7 +752,7 @@ function clearHL(board, cls = ["hl-from", "hl-to"]) {
    Theme toggle (dark / light), saved in the browser
    ========================================================= */
 $("#themeToggle").addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("cw_theme", next); } catch (e) {}
 });
