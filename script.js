@@ -150,6 +150,14 @@ const store = (() => {
 /* WhatsApp works only once CONFIG.whatsapp holds a real number */
 const waReady = /^\d{8,15}$/.test(CONFIG.whatsapp);
 const waBase = "https://wa.me/" + CONFIG.whatsapp;
+/* Phone numbers: digits only, no leading zeros, a sensible length */
+const digits = (v) => v.replace(/\D/g, "").replace(/^0+/, "");
+const phoneOk = (v) => { const n = digits(v).length; return n >= 7 && n <= 14; };
+/* Show or clear the message under one field */
+function fieldError(input, text) {
+  $("#" + input.getAttribute("aria-describedby")).textContent = text;
+  if (text) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+}
 const WA_TEXT = "Send us these details on WhatsApp and we’ll reply to fix a time.";
 const NOT_READY = "Online booking isn’t open yet, so nothing has been sent. Please check back soon.";
 
@@ -680,24 +688,23 @@ $("#themeToggle").addEventListener("click", () => {
   });
 
   const form = $("#bookForm");
+  const fields = $$("[data-msg]", form);
+  const check = (f) => { const ok = f.name === "phone" ? phoneOk(f.value) : f.value.trim() !== "" && f.checkValidity(); fieldError(f, ok ? "" : f.dataset.msg); return ok; };
+  // Check a field when you leave it filled in; once it is marked, clear it as soon as it is right
+  fields.forEach((f) => {
+    f.addEventListener("blur", () => f.value && check(f));
+    f.addEventListener("input", () => f.hasAttribute("aria-invalid") && check(f));
+  });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const err = $("#formError");
-    let ok = true;
-    $$("input, select", form).forEach((f) => {
-      if (f.type === "hidden") return;
-      const bad = !f.checkValidity();
-      f.classList.toggle("invalid", bad);
-      if (bad) ok = false;
-    });
-    if (!ok) { err.textContent = "Please fill in the highlighted fields."; return; }
-    err.textContent = "";
+    const bad = fields.filter((f) => !check(f));
+    if (bad.length) return bad[0].focus();
 
     const d = Object.fromEntries(new FormData(form));
     const msg =
       `Hi Chess Wallah! I'd like to book a free demo class.\n` +
       `Child's name: ${d.name}\nAge: ${d.age}\nLevel: ${d.level}\nClass type: ${d.format}\n` +
-      `Preferred slot: ${d.slot}\nWhatsApp: ${d.whatsapp}` + (d.batch ? `\nInterested in: ${d.batch}` : "");
+      `Preferred slot: ${d.slot}\nWhatsApp: ${d.code} ${digits(d.phone)}` + (d.batch ? `\nInterested in: ${d.batch}` : "");
 
     // TODO: send `d` to your backend / Google Sheet / Formspree here if you want leads stored.
 
@@ -980,8 +987,18 @@ function wall(id, cards, glyphs) {
     el.appendChild(li);
   });
   const step = (d) => el.scrollBy({ left: d * (el.firstElementChild.offsetWidth + 14), behavior: reducedMotion ? "auto" : "smooth" });
-  $("#" + id + "Prev").addEventListener("click", () => step(-1));
-  $("#" + id + "Next").addEventListener("click", () => step(1));
+  const prev = $("#" + id + "Prev"), next = $("#" + id + "Next");
+  prev.addEventListener("click", () => step(-1));
+  next.addEventListener("click", () => step(1));
+  // Grey out an arrow at its end; hide both when every card already fits
+  const sync = () => {
+    const room = el.scrollWidth - el.clientWidth;
+    prev.disabled = el.scrollLeft < 4;
+    next.disabled = el.scrollLeft > room - 4;
+    prev.parentElement.hidden = room < 4;
+  };
+  el.addEventListener("scroll", sync, { passive: true });
+  new ResizeObserver(sync).observe(el);
 }
 wall("feedbackWall", FEEDBACK, ["♚", "♛"]);
 wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
@@ -995,8 +1012,6 @@ wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
   let at = 0;
   if (!dlg.showModal) return; // old browsers keep the form at the bottom of the page
 
-  const digits = (v) => v.replace(/\D/g, "").replace(/^0+/, "");
-  const phoneOk = (v) => { const n = digits(v).length; return n >= 7 && n <= 14; };
 
   function mark() { $$("[data-k]", dlg).forEach((b) => b.setAttribute("aria-pressed", data[b.dataset.k] === b.dataset.v)); }
   function show(n) {
@@ -1005,12 +1020,14 @@ wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
     $$(".bk__bar i", dlg).forEach((b, i) => b.classList.toggle("on", i <= n));
     $("#bkTitle").textContent = steps[n].dataset.title;
     $("#bkError").textContent = "";
+    $("#bkCount").textContent = n === DONE ? "" : `Step ${n + 1} of ${DONE}`;
     $("#bkBack").hidden = n === 0 || n === DONE;
     $("#bkNext").hidden = n === DONE;
     $("#bkNext").textContent = n === LAST ? "Book my demo" : "Next";
     mark();
     if (dlg.open) $("#bkTitle").focus({ preventScroll: true });
   }
+  [form.elements.name, form.elements.phone].forEach((f) => f.addEventListener("input", () => fieldError(f, "")));
   let opener = null;
   dlg.addEventListener("close", () => opener && opener.focus({ preventScroll: true }));
   function open(preset = {}, from) {
@@ -1042,8 +1059,10 @@ wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
     }
     if (at !== LAST) return;
     const f = form.elements, name = f.name.value.trim();
-    if (!name) { err.textContent = "Please add a name."; return f.name.focus(); }
-    if (!phoneOk(f.phone.value)) { err.textContent = "Please check the WhatsApp number."; return f.phone.focus(); }
+    fieldError(f.name, name ? "" : "Please add your name.");
+    fieldError(f.phone, phoneOk(f.phone.value) ? "" : "Please check the number.");
+    if (!name) return f.name.focus();
+    if (!phoneOk(f.phone.value)) return f.phone.focus();
     const msg = `Hi Chess Wallah! I'd like to book a free demo class.\nName: ${name}\nChild's age: ${data.age}\nLevel: ${data.level}\n` +
       `Class type: ${data.format}\nPreferred slot: ${data.slot}\nWhatsApp: ${f.code.value} ${digits(f.phone.value)}` + (data.course ? `\nInterested in: ${data.course}` : "");
     $("#bkDone").textContent = waReady ? `Thanks, ${name.split(" ")[0]}. ${WA_TEXT}` : NOT_READY;
@@ -1069,6 +1088,7 @@ wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
     const phone = $("#leadPhone").value, bad = phone.trim() !== "" && !phoneOk(phone);
     $("#leadNote").textContent = bad ? "Please check the number and try again." : "Free demo class. No payment needed.";
     $("#leadNote").classList.toggle("bad", bad);
+    if (bad) $("#leadPhone").setAttribute("aria-invalid", "true"); else $("#leadPhone").removeAttribute("aria-invalid");
     if (bad) return $("#leadPhone").focus();
     form.elements.code.value = $("#leadCode").value;
     if (phone.trim()) form.elements.phone.value = phone.trim();
@@ -1093,9 +1113,15 @@ wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
   // Sticky bar: after the hero, hidden near the booking form and footer
   const dock = $("#dock"), hero = $(".hero"), end = $("#book");
   // …and out of the way while a playable board is on screen
-  const boards = ["#puzzleBoard", "#botBoard"].map((q) => $(q));
+  const boards = ["#quiz", "#puzzleBoard", "#botBoard"].map((q) => $(q));
   const onBoard = () => boards.some((b) => { const r = b.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
-  const sync = () => dock.classList.toggle("on", hero.getBoundingClientRect().bottom < 0 && end.getBoundingClientRect().top > innerHeight * 0.7 && !onBoard());
+  const wa = $(".wa-float"), bookForm = $("#bookForm");
+  const sync = () => {
+    dock.classList.toggle("on", hero.getBoundingClientRect().bottom < 0 && end.getBoundingClientRect().top > innerHeight * 0.7 && !onBoard());
+    // The round WhatsApp button must never sit on top of the booking form
+    const r = bookForm.getBoundingClientRect();
+    wa.classList.toggle("is-away", r.top < innerHeight && r.bottom > innerHeight - 90);
+  };
   window.addEventListener("scroll", sync, { passive: true });
   sync();
 })();
@@ -1109,7 +1135,7 @@ wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
     if (!e.isIntersecting) return;
     io.disconnect();
     const s = document.createElement("script");
-    s.src = "assets/knight-figure.js?v=5";
+    s.src = "assets/knight-figure.js?v=6";
     document.body.appendChild(s);
   }, { rootMargin: "500px" });
   io.observe(box);
