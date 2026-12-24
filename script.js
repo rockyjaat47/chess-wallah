@@ -1,21 +1,12 @@
 /* =========================================================
    CHESS WALLAH — site script (vanilla JS, no libraries)
    ---------------------------------------------------------
-   EDIT HERE: contact number, prices, quiz, puzzles and tips.
+   EDIT HERE: contact number, feedback, students, quiz, puzzles, tips.
    ========================================================= */
 
 const CONFIG = {
   // WhatsApp number in international format, digits only (e.g. "919876543210").
   whatsapp: "[WHATSAPP_NUMBER]",
-
-  // Currency + prices (placeholders: replace with your real fees).
-  currency: "INR",
-  locale: "en-IN",
-  prices: {
-    group:   { monthly: 2499, quarterly: 6749 },   // quarterly = total for 3 months
-    small:   { monthly: 4499, quarterly: 12149 },
-    private: { monthly: 8999, quarterly: 24299 },
-  },
 
   // Seconds before the one-time chess tip pops up.
   tipDelay: 20,
@@ -35,15 +26,22 @@ const CONFIG = {
   youtube: "",
 };
 
-/* ---------- Student milestone cards (replace with real students) ----------
-   photo: "assets/students/name.jpg" (optional), video: YouTube link (optional).
+/* ---------- Parents' feedback + student achievement cards ----------
+   photo: "assets/students/name.jpg", video: YouTube link. Both are optional.
+   tag is the small label on the picture. Empty text is left out.
    Get a parent's permission before showing a child's name or photo. */
+const FEEDBACK = [
+  { title: "[Parent’s name]", text: "[What they said]", name: "[City or country]", tag: "", photo: "", video: "" },
+  { title: "[Parent’s name]", text: "[What they said]", name: "[City or country]", tag: "", photo: "", video: "" },
+  { title: "[Parent’s name]", text: "[What they said]", name: "[City or country]", tag: "", photo: "", video: "" },
+  { title: "[Parent’s name]", text: "[What they said]", name: "[City or country]", tag: "", photo: "", video: "" },
+];
 const STUDENTS = [
-  { name: "[Student name]", rating: "[Rating]", title: "[Medal / rank]", event: "[Tournament, year]", photo: "", video: "" },
-  { name: "[Student name]", rating: "[Rating]", title: "[Rating gained]", event: "[In how many months]", photo: "", video: "" },
-  { name: "[Student name]", rating: "[Rating]", title: "[First rated event]", event: "[Tournament, year]", photo: "", video: "" },
-  { name: "[Student name]", rating: "[Rating]", title: "[State / district rank]", event: "[Tournament, year]", photo: "", video: "" },
-  { name: "[Student name]", rating: "[Rating]", title: "[Medal / rank]", event: "[Tournament, year]", photo: "", video: "" },
+  { title: "[Medal or rank]", text: "[Tournament, year]", name: "[Student’s name]", tag: "", photo: "", video: "" },
+  { title: "[Medal or rank]", text: "[Tournament, year]", name: "[Student’s name]", tag: "", photo: "", video: "" },
+  { title: "[Medal or rank]", text: "[Tournament, year]", name: "[Student’s name]", tag: "", photo: "", video: "" },
+  { title: "[Medal or rank]", text: "[Tournament, year]", name: "[Student’s name]", tag: "", photo: "", video: "" },
+  { title: "[Medal or rank]", text: "[Tournament, year]", name: "[Student’s name]", tag: "", photo: "", video: "" },
 ];
 
 /* ---------- Quiz: 5 positions (FEN), options, explanations ---------- */
@@ -95,11 +93,11 @@ const QUIZ = [
   },
 ];
 
-/* Level bands by score (0–5) */
+/* Result by score (0–5) */
 const LEVELS = [
-  { min: 0, title: "Developing Intermediate · ~1000–1200", text: "You know the rules and some ideas. Sharpening tactics and fundamentals will add points fastest.", batch: "Group Batch (Foundations track)" },
-  { min: 3, title: "Solid Intermediate · ~1400–1500", text: "Your basics are good. Planning, calculation and endgame technique are the next step.", batch: "Small Group (max 4)" },
-  { min: 5, title: "Advanced Intermediate · ~1700", text: "Strong fundamentals! You’ll get the most from deep game analysis and a tailored repertoire.", batch: "1-on-1 Private or Small Group" },
+  { min: 0, title: "Building the basics", text: "These positions are meant to be tricky. Safe moves and simple checkmates are the best place to begin.", next: "First moves and tactics" },
+  { min: 3, title: "Good foundations", text: "Your basics are solid. Seeing a few moves ahead is the next step.", next: "Tactics and endgames" },
+  { min: 5, title: "Ready for a challenge", text: "All five right. Now it’s about making plans and playing full tournament games.", next: "Planning and tournament play" },
 ];
 
 /* ---------- Puzzles: solution = "from"+"to" squares ---------- */
@@ -148,9 +146,6 @@ const store = (() => {
     },
   };
 })();
-
-const money = (n) =>
-  new Intl.NumberFormat(CONFIG.locale, { style: "currency", currency: CONFIG.currency, maximumFractionDigits: 0 }).format(n);
 
 /* WhatsApp works only once CONFIG.whatsapp holds a real number */
 const waReady = /^\d{8,15}$/.test(CONFIG.whatsapp);
@@ -384,8 +379,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
     result.hidden = false;
     $("#quizLevel").textContent = lvl.title;
     $("#quizLevelText").textContent = `You scored ${score}/${QUIZ.length}. ${lvl.text}`;
-    $("#quizBatch").textContent = lvl.batch;
-    $("#quizBook").dataset.batch = lvl.batch;
+    $("#quizBatch").textContent = lvl.next;
   });
 
   $("#quizRetry").addEventListener("click", () => {
@@ -567,149 +561,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
 })();
 
 /* =========================================================
-   6. PRICING toggle
-   ========================================================= */
-(function pricing() {
-  const sw = $("#billingSwitch");
-  let quarterly = false;
-  function render() {
-    $$(".plan").forEach((card) => {
-      const p = CONFIG.prices[card.dataset.plan];
-      const amt = $(".amt", card), note = $(".plan__note", card), per = $(".per", card);
-      amt.classList.add("flip");
-      setTimeout(() => {
-        if (quarterly) {
-          amt.textContent = money(Math.round(p.quarterly / 3));
-          per.textContent = "/ month";
-          note.textContent = `Billed ${money(p.quarterly)} every 3 months, you save ${money(p.monthly * 3 - p.quarterly)}`;
-        } else {
-          amt.textContent = money(p.monthly);
-          per.textContent = "/ month";
-          note.textContent = "Billed monthly, cancel anytime";
-        }
-        amt.classList.remove("flip");
-      }, 180);
-    });
-    sw.setAttribute("aria-checked", quarterly);
-    $("#lblMonthly").classList.toggle("is-on", !quarterly);
-    $("#lblQuarterly").classList.toggle("is-on", quarterly);
-  }
-  sw.addEventListener("click", () => { quarterly = !quarterly; render(); });
-  render();
-})();
-
-/* =========================================================
-   7. RATING GROWTH CALCULATOR (simple, labelled estimate)
-   ========================================================= */
-(function calculator() {
-  const inR = $("#inRating"), inH = $("#inHours");
-  const svg = { grid: $("#chartGrid"), band: $("#chartBand"), line: $("#chartLine"), dots: $("#chartDots") };
-  const X0 = 52, X1 = 585, Y0 = 262, Y1 = 18;
-  let firstDraw = true;
-
-  /* Model: monthly gain shrinks as rating rises and with time;
-     more practice helps, with diminishing returns. */
-  function project(r0, hours) {
-    const mid = [r0], lo = [r0], hi = [r0];
-    let r = r0;
-    for (let m = 1; m <= 12; m++) {
-      const base = Math.max(8, 38 * (1 - (r - 800) / 1700));
-      const hf = Math.min(1.8, Math.sqrt(hours / 5));
-      r += base * hf * Math.pow(0.96, m);
-      mid.push(r);
-      lo.push(r0 + (r - r0) * 0.55);
-      hi.push(r0 + (r - r0) * 1.3);
-    }
-    return { mid, lo, hi };
-  }
-
-  const fillSlider = (el) => el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%");
-
-  function draw() {
-    const r0 = +inR.value, h = +inH.value;
-    $("#outRating").textContent = r0;
-    $("#outHours").textContent = h;
-    fillSlider(inR); fillSlider(inH);
-
-    const { mid, lo, hi } = project(r0, h);
-    $("#est6").textContent = "~" + Math.round(mid[6] / 10) * 10;
-    $("#est12").textContent = "~" + Math.round(mid[12] / 10) * 10;
-
-    const yMin = Math.floor((r0 - 40) / 100) * 100;
-    const yMax = Math.ceil((hi[12] + 40) / 100) * 100;
-    const x = (m) => X0 + ((X1 - X0) * m) / 12;
-    const y = (v) => Y0 - ((v - yMin) / (yMax - yMin)) * (Y0 - Y1);
-
-    // Grid + labels
-    let g = "";
-    const step = yMax - yMin > 600 ? 200 : 100;
-    for (let v = yMin; v <= yMax; v += step) g += `<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}"/><text x="${X0 - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-    [0, 3, 6, 9, 12].forEach((m) => (g += `<text x="${x(m)}" y="${Y0 + 22}" text-anchor="middle">${m === 0 ? "Now" : m + " mo"}</text>`));
-    svg.grid.innerHTML = g;
-
-    const pts = (arr) => arr.map((v, m) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`);
-    svg.line.setAttribute("d", "M" + pts(mid).join(" L"));
-    svg.band.setAttribute("d", "M" + pts(hi).join(" L") + " L" + pts(lo).reverse().join(" L") + " Z");
-
-    svg.dots.innerHTML = [0, 6, 12].map((m) =>
-      `<circle class="dot" cx="${x(m)}" cy="${y(mid[m])}" r="6"/>` +
-      `<text class="dot-label" x="${x(m)}" y="${y(mid[m]) - 14}" text-anchor="${m === 12 ? "end" : m === 0 ? "start" : "middle"}">${Math.round(mid[m])}</text>`
-    ).join("");
-
-    // Draw-in animation (first time only)
-    if (firstDraw && !reducedMotion) {
-      const len = svg.line.getTotalLength();
-      svg.line.style.strokeDasharray = len;
-      svg.line.style.strokeDashoffset = len;
-      svg.line.getBoundingClientRect();
-      svg.line.style.transition = "stroke-dashoffset 1.8s cubic-bezier(.2,.8,.2,1)";
-      svg.line.style.strokeDashoffset = 0;
-      setTimeout(() => { svg.line.style.strokeDasharray = "none"; svg.line.style.transition = ""; }, 1900);
-      firstDraw = false;
-    }
-  }
-
-  inR.addEventListener("input", draw);
-  inH.addEventListener("input", draw);
-
-  // Wait until the chart scrolls into view, then animate
-  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { draw(); io.disconnect(); } }, { threshold: 0.3 });
-  io.observe($("#calcChart"));
-  fillSlider(inR); fillSlider(inH);
-})();
-
-/* =========================================================
-   8. TESTIMONIAL carousel (buttons, dots, swipe)
-   ========================================================= */
-(function carousel() {
-  const track = $("#carTrack"), dotsEl = $("#carDots");
-  const slides = [...track.children];
-  let i = 0;
-  slides.forEach((_, n) => {
-    const d = document.createElement("button");
-    d.setAttribute("aria-label", `Show testimonial ${n + 1}`);
-    d.addEventListener("click", () => go(n));
-    dotsEl.appendChild(d);
-  });
-  function go(n) {
-    i = (n + slides.length) % slides.length;
-    track.style.transform = `translateX(-${i * 100}%)`;
-    $$("button", dotsEl).forEach((d, k) => d.setAttribute("aria-current", k === i));
-  }
-  $("#carPrev").addEventListener("click", () => go(i - 1));
-  $("#carNext").addEventListener("click", () => go(i + 1));
-  let sx = null;
-  track.addEventListener("pointerdown", (e) => (sx = e.clientX));
-  track.addEventListener("pointerup", (e) => {
-    if (sx === null) return;
-    const dx = e.clientX - sx; sx = null;
-    if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1));
-  });
-  go(0);
-})();
-
-/* =========================================================
-   Scroll reveal + animated counters
+   Scroll reveal
    ========================================================= */
 (function reveal() {
   const io = new IntersectionObserver((entries) => {
@@ -721,21 +573,6 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
   }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
   $$("[data-reveal]").forEach((el) => io.observe(el));
 
-  const countIO = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      const el = e.target, end = +el.dataset.count, suffix = el.dataset.suffix || "";
-      const t0 = performance.now(), dur = reducedMotion ? 1 : 1600;
-      const tick = (t) => {
-        const k = Math.min(1, (t - t0) / dur);
-        el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))) + (k === 1 ? suffix : "");
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-      countIO.unobserve(el);
-    });
-  }, { threshold: 0.6 });
-  $$(".count").forEach((el) => countIO.observe(el));
 })();
 
 /* =========================================================
@@ -834,9 +671,9 @@ $("#themeToggle").addEventListener("click", () => {
    ========================================================= */
 (function booking() {
   if (!waReady) $$(".js-wa").forEach((a) => a.removeAttribute("target"));
-  $$(".js-wa").forEach((a) => (a.href = !waReady ? "#book" : waBase + "?text=" + encodeURIComponent("Hi Chess Wallah! I'd like to know more about the intermediate training.")));
+  $$(".js-wa").forEach((a) => (a.href = !waReady ? "#book" : waBase + "?text=" + encodeURIComponent("Hi Chess Wallah! I'd like to know more about chess classes for my child.")));
 
-  // Remember which batch/plan button was clicked
+  // Remember which course button was clicked
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-batch]");
     if (b) $("#batchField").value = b.dataset.batch || "";
@@ -859,7 +696,7 @@ $("#themeToggle").addEventListener("click", () => {
     const d = Object.fromEntries(new FormData(form));
     const msg =
       `Hi Chess Wallah! I'd like to book a free demo class.\n` +
-      `Name: ${d.name}\nAge: ${d.age}\nRating: ${d.rating || "—"} (${d.platform})\n` +
+      `Child's name: ${d.name}\nAge: ${d.age}\nLevel: ${d.level}\nClass type: ${d.format}\n` +
       `Preferred slot: ${d.slot}\nWhatsApp: ${d.whatsapp}` + (d.batch ? `\nInterested in: ${d.batch}` : "");
 
     // TODO: send `d` to your backend / Google Sheet / Formspree here if you want leads stored.
@@ -905,19 +742,6 @@ $("#year").textContent = new Date().getFullYear();
   link("#igLink", CONFIG.instagram);
   link("#ytLink", CONFIG.youtube);
   if (CONFIG.studentLogin) { $("#studentLogin").href = CONFIG.studentLogin; $("#studentLogin").hidden = false; }
-})();
-
-/* =========================================================
-   Fact strip: cloned once for a seamless loop, with pause
-   ========================================================= */
-(function strip() {
-  const track = $("#stripTrack"), btn = $("#stripPause");
-  [...track.children].forEach((li) => { const c = li.cloneNode(true); c.setAttribute("aria-hidden", "true"); track.appendChild(c); });
-  btn.addEventListener("click", () => {
-    const paused = track.classList.toggle("is-paused");
-    btn.setAttribute("aria-pressed", paused);
-    btn.setAttribute("aria-label", paused ? "Resume scrolling" : "Pause scrolling");
-  });
 })();
 
 /* =========================================================
@@ -1138,27 +962,29 @@ $("#year").textContent = new Date().getFullYear();
 })();
 
 /* =========================================================
-   Student milestone cards (data: STUDENTS)
+   Card rows (data: FEEDBACK and STUDENTS)
    ========================================================= */
-(function wall() {
-  const el = $("#wall"), colors = ["yellow", "blue", "red", "green", "cream"], glyphs = ["♞", "♜", "♛", "♝", "♚"];
-  STUDENTS.forEach((st, i) => {
+function wall(id, cards, glyphs) {
+  const el = $("#" + id), colors = ["yellow", "blue", "red", "green", "cream"];
+  cards.forEach((c, i) => {
     const li = document.createElement("li");
     li.className = "tile white scard";
     const pic = document.createElement("div");
     pic.className = "scard__pic " + colors[i % 5];
-    if (st.photo) { const im = new Image(); im.src = st.photo; im.alt = st.name; im.loading = "lazy"; pic.appendChild(im); }
-    else { const g = document.createElement("span"); g.textContent = glyphs[i % 5] + "\uFE0E"; g.setAttribute("aria-hidden", "true"); pic.appendChild(g); }
-    const tag = document.createElement("b"); tag.className = "scard__r"; tag.textContent = st.rating; pic.appendChild(tag);
-    if (st.video) { const a = document.createElement("a"); a.className = "scard__play"; a.href = st.video; a.target = "_blank"; a.rel = "noopener"; a.textContent = "▶\uFE0E"; a.setAttribute("aria-label", "Watch " + st.name); pic.appendChild(a); }
+    if (c.photo) { const im = new Image(); im.src = c.photo; im.alt = c.name || c.title; im.loading = "lazy"; pic.appendChild(im); }
+    else { const g = document.createElement("span"); g.textContent = glyphs[i % glyphs.length] + "\uFE0E"; g.setAttribute("aria-hidden", "true"); pic.appendChild(g); }
+    if (c.tag) { const t = document.createElement("b"); t.className = "scard__r"; t.textContent = c.tag; pic.appendChild(t); }
+    if (c.video) { const a = document.createElement("a"); a.className = "scard__play"; a.href = c.video; a.target = "_blank"; a.rel = "noopener"; a.textContent = "▶\uFE0E"; a.setAttribute("aria-label", "Watch the video: " + c.title); pic.appendChild(a); }
     li.appendChild(pic);
-    [["h4", st.title], ["p", st.event], ["small", st.name]].forEach(([t, v]) => { const n = document.createElement(t); n.textContent = v; li.appendChild(n); });
+    [["h3", c.title], ["p", c.text], ["small", c.name]].forEach(([t, v]) => { if (!v) return; const n = document.createElement(t); n.textContent = v; li.appendChild(n); });
     el.appendChild(li);
   });
   const step = (d) => el.scrollBy({ left: d * (el.firstElementChild.offsetWidth + 14), behavior: reducedMotion ? "auto" : "smooth" });
-  $("#wallPrev").addEventListener("click", () => step(-1));
-  $("#wallNext").addEventListener("click", () => step(1));
-})();
+  $("#" + id + "Prev").addEventListener("click", () => step(-1));
+  $("#" + id + "Next").addEventListener("click", () => step(1));
+}
+wall("feedbackWall", FEEDBACK, ["♚", "♛"]);
+wall("studentWall", STUDENTS, ["♞", "♜", "♛", "♝", "♚"]);
 
 /* =========================================================
    Booking popup: opens from every "Book" button
@@ -1218,8 +1044,8 @@ $("#year").textContent = new Date().getFullYear();
     const f = form.elements, name = f.name.value.trim();
     if (!name) { err.textContent = "Please add a name."; return f.name.focus(); }
     if (!phoneOk(f.phone.value)) { err.textContent = "Please check the WhatsApp number."; return f.phone.focus(); }
-    const msg = `Hi Chess Wallah! I'd like to book a free demo class.\nName: ${name}\nAge: ${data.age}\nLevel: ${data.level}\n` +
-      `Format: ${data.format}\nPreferred slot: ${data.slot}\nWhatsApp: ${f.code.value} ${digits(f.phone.value)}`;
+    const msg = `Hi Chess Wallah! I'd like to book a free demo class.\nName: ${name}\nChild's age: ${data.age}\nLevel: ${data.level}\n` +
+      `Class type: ${data.format}\nPreferred slot: ${data.slot}\nWhatsApp: ${f.code.value} ${digits(f.phone.value)}` + (data.course ? `\nInterested in: ${data.course}` : "");
     $("#bkDone").textContent = waReady ? `Thanks, ${name.split(" ")[0]}. ${WA_TEXT}` : NOT_READY;
     $("#bkWa").hidden = !waReady;
     $("#bkWa").href = waBase + "?text=" + encodeURIComponent(msg);
@@ -1232,9 +1058,8 @@ $("#year").textContent = new Date().getFullYear();
     const a = e.target.closest('a[href="#book"]');
     if (!a) return;
     e.preventDefault();
-    const p = {}, batch = a.dataset.batch || "";
-    ["Group Batch", "Small Group", "1-on-1 Private"].some((n) => batch.startsWith(n) && (p.format = n));
-    if (a.dataset.level) p.level = a.dataset.level;
+    const p = {};
+    if (a.dataset.batch) p.course = a.dataset.batch;
     open(p, a);
   });
 
@@ -1259,7 +1084,7 @@ $("#year").textContent = new Date().getFullYear();
       if (store.get("cw_popup", false)) return clearInterval(t);
       const typing = document.activeElement && document.activeElement.matches("input, select");
       if (document.hidden || typing || !$("#tip").hidden || $("#hdr").hasAttribute("data-open")) return;
-      if (["#level", "#puzzle", "#play", "#elo", "#calculator", "#book"].some((s) => inView($(s)))) return;
+      if (["#level", "#puzzle", "#play", "#elo", "#book"].some((s) => inView($(s)))) return;
       clearInterval(t);
       open();
     }, 1000);
@@ -1284,7 +1109,7 @@ $("#year").textContent = new Date().getFullYear();
     if (!e.isIntersecting) return;
     io.disconnect();
     const s = document.createElement("script");
-    s.src = "assets/knight-figure.js?v=4";
+    s.src = "assets/knight-figure.js?v=5";
     document.body.appendChild(s);
   }, { rootMargin: "500px" });
   io.observe(box);
