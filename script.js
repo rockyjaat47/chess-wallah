@@ -28,6 +28,11 @@ const CONFIG = {
 
   // Link to your student portal / Google Classroom. Empty = no Login link in the menu.
   studentLogin: "",
+
+  // Shown in the footer once filled in. Empty = hidden.
+  email: "",
+  instagram: "",
+  youtube: "",
 };
 
 /* ---------- Student milestone cards (replace with real students) ----------
@@ -338,12 +343,12 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
     body.classList.remove("swap"); void body.offsetWidth; body.classList.add("swap");
     renderBoard(board, item.fen, { coords: true });
     $("#quizToMove").textContent = (item.fen.split(" ")[1] === "w" ? "White" : "Black") + " to move";
-    $("#quizNum").textContent = `Question ${idx + 1} / ${QUIZ.length}`;
+    $("#quizNum").textContent = `Question ${idx + 1} of ${QUIZ.length}`;
     $("#quizTopic").textContent = item.topic;
     $("#quizQ").textContent = item.q;
     $("#quizExplain").textContent = "";
     $("#quizNext").hidden = true;
-    $("#quizBar").style.width = (idx / QUIZ.length) * 100 + "%";
+    $("#quizBar").style.transform = `scaleX(${idx / QUIZ.length})`;
     const opts = $("#quizOpts");
     opts.innerHTML = "";
     item.options.forEach((o, i) => {
@@ -364,7 +369,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
     else btns[i].classList.add("incorrect");
     $("#quizExplain").innerHTML = (i === item.answer ? "<strong>Correct!</strong> " : "<strong>Not quite.</strong> ") + item.explain;
     const next = $("#quizNext");
-    next.textContent = idx === QUIZ.length - 1 ? "See my level →" : "Next question →";
+    next.textContent = idx === QUIZ.length - 1 ? "See my level" : "Next question";
     next.hidden = false;
     next.focus({ preventScroll: true });
   }
@@ -373,7 +378,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
     idx++;
     if (idx < QUIZ.length) return show();
     // Show result
-    $("#quizBar").style.width = "100%";
+    $("#quizBar").style.transform = "none";
     const lvl = [...LEVELS].reverse().find((l) => score >= l.min);
     body.hidden = true;
     result.hidden = false;
@@ -460,7 +465,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
       wrongCount++;
       const t = sqEl(board, to);
       t.classList.remove("wrong"); void t.offsetWidth; t.classList.add("wrong");
-      setStatus(wrongCount >= 2 ? "Not quite. Try the 💡 hint." : "Not the best move. Try again.", "bad");
+      setStatus(wrongCount >= 2 ? "Not quite. Try the hint." : "Not the best move. Try again.", "bad");
     }
   }
 
@@ -527,7 +532,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
     if (solved) return;
     const from = sqEl(board, pz.solution.slice(0, 2));
     from.classList.remove("hint"); void from.offsetWidth; from.classList.add("hint");
-    setStatus("💡 " + pz.hint);
+    setStatus("Hint: " + pz.hint);
   });
   $("#puzzleReset").addEventListener("click", load);
   $("#puzzleNext").addEventListener("click", () => { current = (current + 1) % PUZZLES.length; load(); });
@@ -576,11 +581,11 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
         if (quarterly) {
           amt.textContent = money(Math.round(p.quarterly / 3));
           per.textContent = "/ month";
-          note.textContent = `Billed ${money(p.quarterly)} every 3 months · save ${money(p.monthly * 3 - p.quarterly)}`;
+          note.textContent = `Billed ${money(p.quarterly)} every 3 months, you save ${money(p.monthly * 3 - p.quarterly)}`;
         } else {
           amt.textContent = money(p.monthly);
           per.textContent = "/ month";
-          note.textContent = "Billed monthly · cancel anytime";
+          note.textContent = "Billed monthly, cancel anytime";
         }
         amt.classList.remove("flip");
       }, 180);
@@ -674,12 +679,12 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
 })();
 
 /* =========================================================
-   8. TESTIMONIAL carousel (buttons, dots, swipe, autoplay)
+   8. TESTIMONIAL carousel (buttons, dots, swipe)
    ========================================================= */
 (function carousel() {
   const track = $("#carTrack"), dotsEl = $("#carDots");
   const slides = [...track.children];
-  let i = 0, timer;
+  let i = 0;
   slides.forEach((_, n) => {
     const d = document.createElement("button");
     d.setAttribute("aria-label", `Show testimonial ${n + 1}`);
@@ -690,9 +695,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
     i = (n + slides.length) % slides.length;
     track.style.transform = `translateX(-${i * 100}%)`;
     $$("button", dotsEl).forEach((d, k) => d.setAttribute("aria-current", k === i));
-    restart();
   }
-  function restart() { clearInterval(timer); if (!reducedMotion) timer = setInterval(() => go(i + 1), 6000); }
   $("#carPrev").addEventListener("click", () => go(i - 1));
   $("#carNext").addEventListener("click", () => go(i + 1));
   let sx = null;
@@ -897,6 +900,10 @@ $("#year").textContent = new Date().getFullYear();
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAll(); });
   document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeAll(); });
   window.addEventListener("scroll", () => closeAll(), { passive: true });
+  const link = (id, href, text) => { if (!href) return; const a = $(id); a.href = href; a.hidden = false; if (text) a.textContent = text; };
+  link("#mailLink", CONFIG.email && "mailto:" + CONFIG.email, CONFIG.email);
+  link("#igLink", CONFIG.instagram);
+  link("#ytLink", CONFIG.youtube);
   if (CONFIG.studentLogin) { $("#studentLogin").href = CONFIG.studentLogin; $("#studentLogin").hidden = false; }
 })();
 
@@ -1266,4 +1273,19 @@ $("#year").textContent = new Date().getFullYear();
   const sync = () => dock.classList.toggle("on", hero.getBoundingClientRect().bottom < 0 && end.getBoundingClientRect().top > innerHeight * 0.7 && !onBoard());
   window.addEventListener("scroll", sync, { passive: true });
   sync();
+})();
+
+/* =========================================================
+   Knight figure (why chess): fetched only when it is near the screen
+   ========================================================= */
+(function knightFigure() {
+  const box = $("#knightFig");
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const s = document.createElement("script");
+    s.src = "assets/knight-figure.js?v=4";
+    document.body.appendChild(s);
+  }, { rootMargin: "500px" });
+  io.observe(box);
 })();
