@@ -19,7 +19,27 @@ const CONFIG = {
 
   // Seconds before the one-time chess tip pops up.
   tipDelay: 20,
+
+  // Seconds before the booking popup opens by itself, once per visitor (0 = never).
+  popupDelay: 60,
+
+  // Paste a YouTube link to show a "Watch a real class" button. Empty = hidden.
+  classVideo: "",
+
+  // Link to your student portal / Google Classroom. Empty = no Login link in the menu.
+  studentLogin: "",
 };
+
+/* ---------- Student milestone cards (replace with real students) ----------
+   photo: "assets/students/name.jpg" (optional), video: YouTube link (optional).
+   Get a parent's permission before showing a child's name or photo. */
+const STUDENTS = [
+  { name: "[Student name]", rating: "[Rating]", title: "[Medal / rank]", event: "[Tournament, year]", photo: "", video: "" },
+  { name: "[Student name]", rating: "[Rating]", title: "[Rating gained]", event: "[In how many months]", photo: "", video: "" },
+  { name: "[Student name]", rating: "[Rating]", title: "[First rated event]", event: "[Tournament, year]", photo: "", video: "" },
+  { name: "[Student name]", rating: "[Rating]", title: "[State / district rank]", event: "[Tournament, year]", photo: "", video: "" },
+  { name: "[Student name]", rating: "[Rating]", title: "[Medal / rank]", event: "[Tournament, year]", photo: "", video: "" },
+];
 
 /* ---------- Quiz: 5 positions (FEN), options, explanations ---------- */
 const QUIZ = [
@@ -41,11 +61,11 @@ const QUIZ = [
   },
   {
     topic: "Endgame basics",
-    fen: "8/8/8/4k3/P7/8/8/7K b - - 0 1",
+    fen: "8/8/8/8/P7/5k2/8/7K b - - 0 1",
     q: "Black to move. Which king move stops the a-pawn?",
-    options: ["Ke4", "Kf6", "Kd5", "Ke6"],
+    options: ["Ke3", "Kf4", "Ke4", "Kg4"],
     answer: 2,
-    explain: "This is the rule of the square. Kd5 steps into the pawn’s square (a4–d4–d8–a8), so the king catches the pawn in time. The other moves are too slow.",
+    explain: "This is the rule of the square. Draw a square from a4 to a8 and across to e8 and e4. Only Ke4 steps inside it, so the king catches the pawn. The other moves are one step too slow.",
   },
   {
     topic: "Pawn structure",
@@ -127,6 +147,12 @@ const store = (() => {
 const money = (n) =>
   new Intl.NumberFormat(CONFIG.locale, { style: "currency", currency: CONFIG.currency, maximumFractionDigits: 0 }).format(n);
 
+/* WhatsApp works only once CONFIG.whatsapp holds a real number */
+const waReady = /^\d{8,15}$/.test(CONFIG.whatsapp);
+const waBase = "https://wa.me/" + CONFIG.whatsapp;
+const WA_TEXT = "Send us these details on WhatsApp and we’ll reply to fix a time.";
+const NOT_READY = "Online booking isn’t open yet, so nothing has been sent. Please check back soon.";
+
 /* =========================================================
    Chessboard renderer (shared)
    ========================================================= */
@@ -154,16 +180,17 @@ function makePiece(ch) {
   return s;
 }
 
-function renderBoard(el, fen, { coords = false } = {}) {
+function renderBoard(el, fen, { coords = false, flip = false } = {}) {
   el.innerHTML = "";
-  parseFen(fen).forEach((p, i) => {
+  const cells = parseFen(fen);
+  (flip ? cells.reverse() : cells).forEach((p, i) => {
     const r = Math.floor(i / 8), f = i % 8;
     const sq = document.createElement("div");
     sq.className = "sq " + ((r + f) % 2 ? "dk" : "lt");
-    sq.dataset.sq = sqName(i);
+    sq.dataset.sq = sqName(flip ? 63 - i : i);
     if (coords) {
-      if (f === 0) sq.insertAdjacentHTML("beforeend", `<span class="coord coord--r">${8 - r}</span>`);
-      if (r === 7) sq.insertAdjacentHTML("beforeend", `<span class="coord coord--f">${FILES[f]}</span>`);
+      if (f === 0) sq.insertAdjacentHTML("beforeend", `<span class="coord coord--r">${flip ? r + 1 : 8 - r}</span>`);
+      if (r === 7) sq.insertAdjacentHTML("beforeend", `<span class="coord coord--f">${FILES[flip ? 7 - f : f]}</span>`);
     }
     if (p) sq.appendChild(makePiece(p));
     el.appendChild(sq);
@@ -272,6 +299,7 @@ $$(".grid .col").forEach((col) => [...col.children].forEach((c) => col.appendChi
   run($(".kicker"), drop(10), { dur: 0.8, delay: 0.25, ease: QUART });
   $$(".hero h1 .ln").forEach((el, i) => run(el, [{ transform: "translateY(110%)" }, { transform: "translateY(0)" }], { dur: 1, delay: 0.3 + i * 0.085 }));
   run($(".hero__p"), drop(14), { dur: 0.9, delay: 0.72, ease: QUART });
+  $$(".lead, .lead__note").forEach((el, i) => run(el, drop(12), { dur: 0.8, delay: 0.8 + i * 0.05, ease: QUART }));
   $$(".acts > *").forEach((el, i) => run(el, drop(12), { dur: 0.8, delay: 0.86 + i * 0.07, ease: QUART }));
 
   // Columns: cruise speed + quint-out drift, landing on the marquee's start pose
@@ -802,8 +830,8 @@ $("#themeToggle").addEventListener("click", () => {
    Booking form + WhatsApp links
    ========================================================= */
 (function booking() {
-  const waBase = "https://wa.me/" + CONFIG.whatsapp;
-  $$(".js-wa").forEach((a) => (a.href = waBase + "?text=" + encodeURIComponent("Hi Chess Wallah! I'd like to know more about the intermediate training.")));
+  if (!waReady) $$(".js-wa").forEach((a) => a.removeAttribute("target"));
+  $$(".js-wa").forEach((a) => (a.href = !waReady ? "#book" : waBase + "?text=" + encodeURIComponent("Hi Chess Wallah! I'd like to know more about the intermediate training.")));
 
   // Remember which batch/plan button was clicked
   document.addEventListener("click", (e) => {
@@ -836,8 +864,406 @@ $("#themeToggle").addEventListener("click", () => {
     $("#formFields").hidden = true;
     $("#formSuccess").hidden = false;
     $("#successName").textContent = d.name.split(" ")[0];
+    $("#successText").textContent = waReady ? WA_TEXT : NOT_READY;
+    $("#successWa").hidden = !waReady;
+    if (!waReady) $("#formSuccess h3").textContent = "Not open yet";
     $("#successWa").href = waBase + "?text=" + encodeURIComponent(msg);
   });
 })();
 
 $("#year").textContent = new Date().getFullYear();
+
+/* =========================================================
+   Header dropdowns + optional Login link
+   ========================================================= */
+(function dropdowns() {
+  const all = $$(".dd");
+  const set = (d, on) => { d.classList.toggle("is-open", on); $(".dd__btn", d).setAttribute("aria-expanded", on); };
+  const closeAll = (except) => all.forEach((d) => d !== except && set(d, false));
+  const mouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  all.forEach((d) => {
+    if (mouse) {
+      d.addEventListener("mouseenter", () => { closeAll(d); set(d, true); });
+      d.addEventListener("mouseleave", () => set(d, false));
+    }
+    $(".dd__btn", d).addEventListener("click", (e) => {
+      // With a mouse, hovering has already opened it; a keyboard click (detail 0) toggles
+      const on = mouse && e.detail ? true : !d.classList.contains("is-open");
+      closeAll(d); set(d, on);
+    });
+    d.addEventListener("focusout", (e) => { if (!d.contains(e.relatedTarget)) set(d, false); });
+    $(".dd__menu", d).addEventListener("click", () => set(d, false));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAll(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) closeAll(); });
+  window.addEventListener("scroll", () => closeAll(), { passive: true });
+  if (CONFIG.studentLogin) { $("#studentLogin").href = CONFIG.studentLogin; $("#studentLogin").hidden = false; }
+})();
+
+/* =========================================================
+   Fact strip: cloned once for a seamless loop, with pause
+   ========================================================= */
+(function strip() {
+  const track = $("#stripTrack"), btn = $("#stripPause");
+  [...track.children].forEach((li) => { const c = li.cloneNode(true); c.setAttribute("aria-hidden", "true"); track.appendChild(c); });
+  btn.addEventListener("click", () => {
+    const paused = track.classList.toggle("is-paused");
+    btn.setAttribute("aria-pressed", paused);
+    btn.setAttribute("aria-label", paused ? "Resume scrolling" : "Pause scrolling");
+  });
+})();
+
+/* =========================================================
+   Play the bot
+   ========================================================= */
+(function bot() {
+  const board = $("#botBoard"), status = $("#botStatus"), list = $("#botMoves");
+  let hist, me = "w", level = 2, sel = null, drag = null, busy = false, game = 0;
+  const now = () => hist[hist.length - 1];
+  const seen = () => hist.reduce((o, h) => { const k = Engine.key(h.s); o[k] = (o[k] || 0) + 1; return o; }, {});
+  const over = () => Engine.outcome(now().s, seen());
+  const squares = () => $$(".sq", board);
+
+  function placement(s) { // FEN piece placement for renderBoard
+    let out = "";
+    for (let r = 0; r < 8; r++) {
+      let gap = 0;
+      for (let f = 0; f < 8; f++) {
+        const p = s.b[r * 8 + f];
+        if (p === null) gap++; else { out += (gap || "") + p; gap = 0; }
+      }
+      out += (gap || "") + (r < 7 ? "/" : "");
+    }
+    return out;
+  }
+
+  function draw() {
+    const { s, m } = now();
+    sel = null;
+    renderBoard(board, placement(s), { coords: true, flip: me === "b" });
+    if (m) { sqEl(board, Engine.name(m.from)).classList.add("hl-from"); sqEl(board, Engine.name(m.to)).classList.add("hl-to"); }
+    if (Engine.inCheck(s)) sqEl(board, Engine.name(s.b.indexOf(s.turn === "w" ? "K" : "k"))).classList.add("in-check");
+    list.innerHTML = "";
+    for (let i = 1; i < hist.length; i += 2) {
+      const li = document.createElement("li");
+      li.textContent = hist[i].san + (hist[i + 1] ? "  " + hist[i + 1].san : "");
+      list.appendChild(li);
+    }
+    list.scrollTop = list.scrollHeight;
+    const end = over();
+    status.textContent = end
+      ? (end.winner === null ? `Draw by ${end.reason}.` : end.winner === me ? "Checkmate. You win!" : "Checkmate. The bot wins this one.")
+      : s.turn === me ? (Engine.inCheck(s) ? "You’re in check." : "Your move.") : "Bot is thinking…";
+    $("#botUndo").disabled = !hist.some((h, i) => i && hist[i - 1].s.turn === me);
+  }
+
+  async function commit(m, animate) {
+    const id = game, s = now().s;
+    busy = true;
+    const san = Engine.san(s, m), next = Engine.play(s, m);
+    if (animate) await movePiece(board, Engine.name(m.from), Engine.name(m.to), { duration: 220 });
+    if (id !== game) return;
+    hist.push({ s: next, m, san });
+    busy = false;
+    draw();
+    if (!over() && next.turn !== me) reply();
+  }
+
+  function reply() {
+    const id = game;
+    busy = true;
+    setTimeout(() => {
+      if (id !== game) return;
+      const m = Engine.best(now().s, level);
+      if (m) commit(m, true);
+    }, 350);
+  }
+
+  function start() { game++; busy = false; drag = null; hist = [{ s: Engine.fromFen() }]; draw(); if (me === "b") reply(); }
+
+  function select(sq) {
+    squares().forEach((q) => q.classList.remove("sel", "can", "can-take"));
+    sel = sq;
+    if (!sq) return;
+    sqEl(board, sq).classList.add("sel");
+    Engine.moves(now().s).filter((m) => Engine.name(m.from) === sq)
+      .forEach((m) => sqEl(board, Engine.name(m.to)).classList.add(m.cap ? "can-take" : "can"));
+  }
+
+  function attempt(from, to, dragged) {
+    select(null);
+    if (!to || busy) return;
+    const m = Engine.moves(now().s).find((x) => Engine.name(x.from) === from && Engine.name(x.to) === to); // queen promotion comes first
+    if (m) commit(m, !dragged);
+  }
+
+  const canMove = () => !busy && now().s.turn === me && !over();
+  board.addEventListener("pointerdown", (e) => {
+    const cell = e.target.closest(".sq");
+    if (!cell || !canMove()) return;
+    const pc = cell.querySelector(".pc"), own = pc && pc.classList.contains(me);
+    if (!own) return sel ? attempt(sel, cell.dataset.sq) : undefined;
+    e.preventDefault();
+    const again = sel === cell.dataset.sq;
+    select(cell.dataset.sq);
+    drag = { from: cell.dataset.sq, pc, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, again };
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; drag.pc.classList.add("dragging"); }
+    if (drag.moved) drag.pc.style.transform = `translate(${dx}px, ${dy}px)`;
+  });
+  const drop = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    d.pc.classList.remove("dragging"); d.pc.style.transform = "";
+    if (!d.moved) { if (d.again) select(null); return; }
+    if (e.type === "pointercancel") return select(null);
+    const el = document.elementFromPoint(e.clientX, e.clientY), sq = el && el.closest(".sq");
+    attempt(d.from, sq && board.contains(sq) ? sq.dataset.sq : null, true);
+  };
+  board.addEventListener("pointerup", drop);
+  board.addEventListener("pointercancel", drop);
+
+  $("#botNew").addEventListener("click", start);
+  $("#botFlip").addEventListener("click", (e) => { me = me === "w" ? "b" : "w"; e.target.textContent = me === "w" ? "Play as Black" : "Play as White"; start(); });
+  $("#botUndo").addEventListener("click", () => {
+    game++; busy = false;
+    do hist.pop(); while (now().s.turn !== me); // back to your previous turn
+    draw();
+  });
+  $$("#botLevel button").forEach((b) => b.addEventListener("click", () => {
+    level = +b.dataset.v;
+    $$("#botLevel button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  }));
+  start();
+})();
+
+/* =========================================================
+   Inside a live class: five stages on a small board
+   ========================================================= */
+(function liveClass() {
+  const STAGES = [
+    { fen: "r3k3/5ppp/8/1N6/8/8/5PPP/6K1 w - - 0 1", line: ["b5c7", "e8d7", "c7a8"], say: "One knight, two targets. Who sees it?" },
+    { fen: "2q5/8/8/5k2/8/8/PP6/1K3B2 w - - 0 1", line: ["f1h3", "f5e5", "h3c8"], say: "Look through the king. What is standing behind it?" },
+    { fen: "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5", line: ["f3e5", "g4d1", "c4f7", "e8e7", "c3d5"], say: "The knight is pinned. Can it move anyway?" },
+    { fen: Engine.START, line: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"], say: "Clocks on. Use today’s idea if you get the chance." },
+    { fen: "8/8/8/8/P7/5k2/8/7K b - - 0 1", line: ["f3e4", "a4a5", "e4d5", "a5a6", "d5c6", "a6a7", "c6b7"], say: "Six like this before next class. No engine, please." },
+  ];
+  const board = $("#liveBoard"), btns = $$("#stages button");
+  let cur = 0, run = 0, seen = false;
+
+  async function show(n) {
+    const id = ++run, st = STAGES[(cur = n)];
+    btns.forEach((b, i) => b.setAttribute("aria-pressed", i === n));
+    $("#liveCount").textContent = `${n + 1} / ${STAGES.length}`;
+    $("#liveSay").textContent = st.say;
+    renderBoard(board, st.fen);
+    if (!seen) return;
+    await sleep(1500);
+    for (const u of st.line) {
+      if (id !== run) return;
+      clearHL(board);
+      await movePiece(board, u.slice(0, 2), u.slice(2));
+      if (id !== run) return;
+      sqEl(board, u.slice(0, 2)).classList.add("hl-from");
+      sqEl(board, u.slice(2)).classList.add("hl-to");
+      await sleep(950);
+    }
+    await sleep(2200);
+    if (id === run && !reducedMotion) show((cur + 1) % STAGES.length);
+  }
+  btns.forEach((b, i) => b.addEventListener("click", () => { seen = true; show(i); }));
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && !seen) { seen = true; show(cur); }
+    else if (!e.isIntersecting && seen) { seen = false; run++; } // stop while off-screen
+  }, { threshold: 0.2 }).observe(board);
+  show(0);
+
+  if (CONFIG.classVideo) {
+    $("#classVideo").hidden = false;
+    $("#classVideo").addEventListener("click", () => window.open(CONFIG.classVideo, "_blank", "noopener"));
+  }
+})();
+
+/* =========================================================
+   FIDE rating change calculator
+   ========================================================= */
+(function elo() {
+  const rows = $("#eloRows"), me = $("#eloMe"), k = $("#eloK");
+
+  function add(rating = "", score = "1") {
+    const row = document.createElement("div");
+    row.className = "elo__row";
+    row.innerHTML = `<input type="number" min="1000" max="3000" inputmode="numeric" placeholder="Opponent rating" aria-label="Opponent rating" value="${rating}">
+      <select aria-label="Result"><option value="1">Won</option><option value="0.5">Drew</option><option value="0">Lost</option></select>
+      <button aria-label="Remove this game">×</button>`;
+    $("select", row).value = score;
+    $("button", row).addEventListener("click", () => { row.remove(); if (!rows.children.length) add(); calc(); });
+    rows.appendChild(row);
+  }
+
+  function calc() {
+    const mine = +me.value;
+    const games = $$(".elo__row", rows).map((r) => [+$("input", r).value, +$("select", r).value]).filter(([r]) => r >= 1000 && r <= 3000);
+    if (!(mine >= 1000 && mine <= 3000) || !games.length) {
+      $("#eloChange").textContent = "–";
+      ["#eloNew", "#eloScore", "#eloExp", "#eloPerf"].forEach((s) => ($(s).textContent = "–"));
+      return;
+    }
+    const score = games.reduce((a, [, s]) => a + s, 0);
+    const exp = games.reduce((a, [r]) => a + 1 / (1 + 10 ** (Math.max(-400, Math.min(400, r - mine)) / 400)), 0);
+    const change = Math.round(k.value * (score - exp) * 10) / 10;
+    const avg = games.reduce((a, [r]) => a + r, 0) / games.length;
+    $("#eloChange").textContent = (change > 0 ? "+" : change < 0 ? "−" : "") + Math.abs(change);
+    $("#eloNew").textContent = Math.round(mine + change);
+    $("#eloScore").textContent = `${score} / ${games.length}`;
+    $("#eloExp").textContent = exp.toFixed(2);
+    $("#eloPerf").textContent = Math.round(avg + 800 * (score / games.length - 0.5)); // linear method
+  }
+
+  $("#eloAdd").addEventListener("click", () => { add(); $("input", rows.lastElementChild).focus(); });
+  [me, k, rows].forEach((el) => el.addEventListener("input", calc));
+  add(1450, "1"); add(1580, "0.5"); add(1620, "0");
+  calc();
+})();
+
+/* =========================================================
+   Student milestone cards (data: STUDENTS)
+   ========================================================= */
+(function wall() {
+  const el = $("#wall"), colors = ["yellow", "blue", "red", "green", "cream"], glyphs = ["♞", "♜", "♛", "♝", "♚"];
+  STUDENTS.forEach((st, i) => {
+    const li = document.createElement("li");
+    li.className = "tile white scard";
+    const pic = document.createElement("div");
+    pic.className = "scard__pic " + colors[i % 5];
+    if (st.photo) { const im = new Image(); im.src = st.photo; im.alt = st.name; im.loading = "lazy"; pic.appendChild(im); }
+    else { const g = document.createElement("span"); g.textContent = glyphs[i % 5] + "\uFE0E"; g.setAttribute("aria-hidden", "true"); pic.appendChild(g); }
+    const tag = document.createElement("b"); tag.className = "scard__r"; tag.textContent = st.rating; pic.appendChild(tag);
+    if (st.video) { const a = document.createElement("a"); a.className = "scard__play"; a.href = st.video; a.target = "_blank"; a.rel = "noopener"; a.textContent = "▶\uFE0E"; a.setAttribute("aria-label", "Watch " + st.name); pic.appendChild(a); }
+    li.appendChild(pic);
+    [["h4", st.title], ["p", st.event], ["small", st.name]].forEach(([t, v]) => { const n = document.createElement(t); n.textContent = v; li.appendChild(n); });
+    el.appendChild(li);
+  });
+  const step = (d) => el.scrollBy({ left: d * (el.firstElementChild.offsetWidth + 14), behavior: reducedMotion ? "auto" : "smooth" });
+  $("#wallPrev").addEventListener("click", () => step(-1));
+  $("#wallNext").addEventListener("click", () => step(1));
+})();
+
+/* =========================================================
+   Booking popup: opens from every "Book" button
+   ========================================================= */
+(function popup() {
+  const dlg = $("#bk"), form = $("#bkForm"), steps = $$(".bk__step", dlg), LAST = 4, DONE = 5;
+  const data = {};
+  let at = 0;
+  if (!dlg.showModal) return; // old browsers keep the form at the bottom of the page
+
+  const digits = (v) => v.replace(/\D/g, "").replace(/^0+/, "");
+  const phoneOk = (v) => { const n = digits(v).length; return n >= 7 && n <= 14; };
+
+  function mark() { $$("[data-k]", dlg).forEach((b) => b.setAttribute("aria-pressed", data[b.dataset.k] === b.dataset.v)); }
+  function show(n) {
+    at = n;
+    steps.forEach((s, i) => (s.hidden = i !== n));
+    $$(".bk__bar i", dlg).forEach((b, i) => b.classList.toggle("on", i <= n));
+    $("#bkTitle").textContent = steps[n].dataset.title;
+    $("#bkError").textContent = "";
+    $("#bkBack").hidden = n === 0 || n === DONE;
+    $("#bkNext").hidden = n === DONE;
+    $("#bkNext").textContent = n === LAST ? "Book my demo" : "Next";
+    mark();
+    if (dlg.open) $("#bkTitle").focus({ preventScroll: true });
+  }
+  let opener = null;
+  dlg.addEventListener("close", () => opener && opener.focus({ preventScroll: true }));
+  function open(preset = {}, from) {
+    if (dlg.open) return;
+    Object.assign(data, preset);
+    store.set("cw_popup", true);
+    // Hand focus back ourselves: the browser's own way can scroll the page
+    opener = from || null;
+    if (document.activeElement) document.activeElement.blur();
+    dlg.showModal();
+    show(at === DONE ? 0 : at);
+  }
+
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) return dlg.close(); // click on the backdrop
+    const b = e.target.closest("[data-k]");
+    if (b) { data[b.dataset.k] = b.dataset.v; mark(); setTimeout(() => dlg.open && b.closest(".bk__step") === steps[at] && show(at + 1), 220); }
+  });
+  $("#bkClose").addEventListener("click", () => dlg.close());
+  $("#bkBack").addEventListener("click", () => show(at - 1));
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const err = $("#bkError");
+    if (at < LAST) {
+      const k = $("[data-k]", steps[at]).dataset.k;
+      if (!data[k]) { err.textContent = "Pick one to continue."; return; }
+      return show(at + 1);
+    }
+    if (at !== LAST) return;
+    const f = form.elements, name = f.name.value.trim();
+    if (!name) { err.textContent = "Please add a name."; return f.name.focus(); }
+    if (!phoneOk(f.phone.value)) { err.textContent = "Please check the WhatsApp number."; return f.phone.focus(); }
+    const msg = `Hi Chess Wallah! I'd like to book a free demo class.\nName: ${name}\nAge: ${data.age}\nLevel: ${data.level}\n` +
+      `Format: ${data.format}\nPreferred slot: ${data.slot}\nWhatsApp: ${f.code.value} ${digits(f.phone.value)}`;
+    $("#bkDone").textContent = waReady ? `Thanks, ${name.split(" ")[0]}. ${WA_TEXT}` : NOT_READY;
+    $("#bkWa").hidden = !waReady;
+    $("#bkWa").href = waBase + "?text=" + encodeURIComponent(msg);
+    show(DONE);
+    if (!waReady) $("#bkTitle").textContent = "Not open yet";
+  });
+
+  // Every link to #book opens the popup, pre-filled from the button that was clicked
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href="#book"]');
+    if (!a) return;
+    e.preventDefault();
+    const p = {}, batch = a.dataset.batch || "";
+    ["Group Batch", "Small Group", "1-on-1 Private"].some((n) => batch.startsWith(n) && (p.format = n));
+    if (a.dataset.level) p.level = a.dataset.level;
+    open(p, a);
+  });
+
+  // Hero phone box
+  $("#leadForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const phone = $("#leadPhone").value, bad = phone.trim() !== "" && !phoneOk(phone);
+    $("#leadNote").textContent = bad ? "Please check the number and try again." : "Free demo class. No payment needed.";
+    $("#leadNote").classList.toggle("bad", bad);
+    if (bad) return $("#leadPhone").focus();
+    form.elements.code.value = $("#leadCode").value;
+    if (phone.trim()) form.elements.phone.value = phone.trim();
+    open({}, $("#leadPhone"));
+  });
+
+  // Opens by itself once, but never while someone is typing, solving or playing
+  if (CONFIG.popupDelay && !store.get("cw_popup", false)) {
+    const inView = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight * 0.8 && r.bottom > innerHeight * 0.2; };
+    const due = Date.now() + CONFIG.popupDelay * 1000;
+    const t = setInterval(() => {
+      if (Date.now() < due) return;
+      if (store.get("cw_popup", false)) return clearInterval(t);
+      const typing = document.activeElement && document.activeElement.matches("input, select");
+      if (document.hidden || typing || !$("#tip").hidden || $("#hdr").hasAttribute("data-open")) return;
+      if (["#level", "#puzzle", "#play", "#elo", "#calculator", "#book"].some((s) => inView($(s)))) return;
+      clearInterval(t);
+      open();
+    }, 1000);
+  }
+
+  // Sticky bar: after the hero, hidden near the booking form and footer
+  const dock = $("#dock"), hero = $(".hero"), end = $("#book");
+  // …and out of the way while a playable board is on screen
+  const boards = ["#puzzleBoard", "#botBoard"].map((q) => $(q));
+  const onBoard = () => boards.some((b) => { const r = b.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+  const sync = () => dock.classList.toggle("on", hero.getBoundingClientRect().bottom < 0 && end.getBoundingClientRect().top > innerHeight * 0.7 && !onBoard());
+  window.addEventListener("scroll", sync, { passive: true });
+  sync();
+})();

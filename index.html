@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400..800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 
   <script type="application/ld+json">
   {
@@ -69,8 +69,9 @@
       <nav class="unav" aria-label="Useful links">
         <a href="#level">Skill <br />test</a>
         <a href="#puzzle">Daily <br />puzzle</a>
-        <a href="#calculator">Rating <br />calculator</a>
-        <a href="#results">Results</a>
+        <a href="#play">Play <br />the bot</a>
+        <a href="#elo">Rating <br />calculator</a>
+        <a href="#guide">Guide</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div class="util__btns">
@@ -89,13 +90,17 @@
       </a>
 
       <nav class="mnav" id="mnav" aria-label="Main navigation">
-        <a href="#level" style="--i:0">Skill Test
-          <span class="arrow-dot" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5"/></svg></span>
-        </a>
-        <span class="sep" aria-hidden="true"></span>
-        <a href="#curriculum" style="--i:1">Curriculum</a>
-        <a href="#pricing" style="--i:2">Batches</a>
-        <a href="#coach" style="--i:3">Coach</a>
+        <div class="dd" style="--i:0">
+          <button class="dd__btn" aria-expanded="false">Courses <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
+          <div class="dd__menu"><a href="#courses"><i class="yellow" aria-hidden="true">♞&#xFE0E;</i><span><b>Find your track</b><small>Four tracks, 1000 to 1800</small></span></a><a href="#curriculum"><i class="blue" aria-hidden="true">♜&#xFE0E;</i><span><b>Curriculum</b><small>What the 12 weeks cover</small></span></a><a href="#pricing"><i class="red" aria-hidden="true">♛&#xFE0E;</i><span><b>Batches &amp; fees</b><small>Group, small group, 1-on-1</small></span></a><a href="#included"><i class="green" aria-hidden="true">♝&#xFE0E;</i><span><b>What’s included</b><small>Classes, practice, reports</small></span></a></div>
+        </div>
+        <div class="dd" style="--i:1">
+          <button class="dd__btn" aria-expanded="false">Free tools <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
+          <div class="dd__menu"><a href="#play"><i class="green" aria-hidden="true">♚&#xFE0E;</i><span><b>Play the bot</b><small>Three levels, right here</small></span></a><a href="#level"><i class="yellow" aria-hidden="true">♞&#xFE0E;</i><span><b>Skill test</b><small>Five positions, 2 minutes</small></span></a><a href="#puzzle"><i class="blue" aria-hidden="true">♛&#xFE0E;</i><span><b>Daily puzzle</b><small>Keep your streak going</small></span></a><a href="#elo"><i class="red" aria-hidden="true">♜&#xFE0E;</i><span><b>Rating calculator</b><small>FIDE rating change</small></span></a></div>
+        </div>
+        <a href="#coach" style="--i:2">Coach</a>
+        <a href="#results" style="--i:3">Results</a>
+        <a href="#" id="studentLogin" style="--i:4" target="_blank" rel="noopener" hidden>Login</a>
       </nav>
 
       <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mnav">
@@ -123,10 +128,19 @@
           <span class="lw"><span class="ln">plateau</span></span>
         </h1>
         <p class="hero__p">You already know how the pieces move. Now learn how <b>strong players think</b>: calculate cleanly, make plans that hold up, and turn good positions into wins. Live coaching for players rated <b>1000–1800</b>.</p>
+        <form class="lead" id="leadForm" novalidate>
+          <label class="sr" for="leadCode">Country code</label>
+          <select id="leadCode" name="code"><option value="+91">IN +91</option><option value="+971">AE +971</option><option value="+966">SA +966</option><option value="+974">QA +974</option><option value="+1">US/CA +1</option><option value="+44">UK +44</option><option value="+61">AU +61</option><option value="+64">NZ +64</option><option value="+65">SG +65</option><option value="+60">MY +60</option><option value="+977">NP +977</option><option value="+94">LK +94</option><option value="+49">DE +49</option></select>
+          <label class="sr" for="leadPhone">WhatsApp number</label>
+          <input id="leadPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="WhatsApp number" />
+          <button class="pill" type="submit">Book Free Demo</button>
+        </form>
+        <p class="lead__note" id="leadNote" role="status">Free demo class. No payment needed.</p>
         <div class="acts">
-          <a class="pill" href="#level">Free Skill Test</a>
-          <a class="circle" href="#level" aria-label="Take the free skill test"><span class="glyph" aria-hidden="true">♞&#xFE0E;</span></a>
-          <a class="link" href="#book">Book a Free Demo
+          <a class="link" href="#level">Take the skill test
+            <span class="arrow-dot" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5"/></svg></span>
+          </a>
+          <a class="link" href="#play">Play the bot
             <span class="arrow-dot" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5"/></svg></span>
           </a>
         </div>
@@ -159,11 +173,36 @@
     </section>
 
     <!-- ===================================================== -->
+    <!-- FACT STRIP (swap for press / partner logos later)     -->
+    <!-- ===================================================== -->
+    <section class="strip" aria-label="Programme facts">
+      <div class="strip__view"><ul class="strip__track" id="stripTrack"><li>Live classes, never recordings</li><li>Rated 1000–1800</li><li>Max 4 in a small group</li><li>12-week programme</li><li>Monthly progress report</li><li>Homework every week</li><li>Your own games reviewed</li><li>Kids 8+ and adults</li></ul></div>
+      <button class="strip__pause" id="stripPause" aria-pressed="false" aria-label="Pause scrolling"><i></i><i></i></button>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- WHY CHESS                                             -->
+    <!-- ===================================================== -->
+    <section class="sec" id="why-chess">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>01</span> Why chess</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">More than</span></span><span class="lw"><span class="ln">a game</span></span></h2>
+        <p class="sec__lead" data-reveal>The habits that win games are useful long after the board is packed away.</p>
+      </header>
+      <ul class="cards cards--4">
+        <li class="tile yellow mini-card" data-reveal style="--d:0"><span class="mini-card__g" aria-hidden="true">♜&#xFE0E;</span><h3>Focus</h3><p>A full game asks for an hour of real attention. That is a skill you can train.</p></li>
+        <li class="tile blue mini-card" data-reveal style="--d:1"><span class="mini-card__g" aria-hidden="true">♛&#xFE0E;</span><h3>Foresight</h3><p>Every plan starts with one question: what happens after that?</p></li>
+        <li class="tile red mini-card" data-reveal style="--d:2"><span class="mini-card__g" aria-hidden="true">♚&#xFE0E;</span><h3>Composure</h3><p>You learn to sit with a bad position and look for the best move left.</p></li>
+        <li class="tile green mini-card" data-reveal style="--d:3"><span class="mini-card__g" aria-hidden="true">♟&#xFE0E;</span><h3>Resilience</h3><p>A lost game, reviewed honestly, teaches more than an easy win.</p></li>
+      </ul>
+    </section>
+
+    <!-- ===================================================== -->
     <!-- 2. FIND YOUR LEVEL                                     -->
     <!-- ===================================================== -->
     <section class="sec" id="level">
       <header class="sec__head">
-        <p class="label" data-reveal><span>01</span> Free skill test · 2 minutes</p>
+        <p class="label" data-reveal><span>02</span> Free skill test · 2 minutes</p>
         <h2 class="big" data-reveal><span class="lw"><span class="ln">Find your</span></span><span class="lw"><span class="ln">level</span></span></h2>
         <p class="sec__lead" data-reveal>Five positions covering tactics, openings, endgames and pawn structure. You’ll get an estimated level and the batch we’d recommend.</p>
       </header>
@@ -208,7 +247,7 @@
           <div class="puzzle__burst" id="puzzleBurst" aria-hidden="true"></div>
         </div>
         <div class="puzzle__info">
-          <p class="label" data-reveal><span>02</span> Puzzle of the day</p>
+          <p class="label" data-reveal><span>03</span> Puzzle of the day</p>
           <h2 class="big" data-reveal><span class="lw"><span class="ln">Find the</span></span><span class="lw"><span class="ln">winning</span></span><span class="lw"><span class="ln">move</span></span></h2>
           <p class="puzzle__name" id="puzzleTitle" data-reveal>Puzzle of the day</p>
           <p class="sec__lead" data-reveal>White to move. Drag a piece, or tap it and then tap a square.</p>
@@ -228,11 +267,56 @@
     </section>
 
     <!-- ===================================================== -->
+    <!-- PLAY THE BOT (rules + bot live in chess-engine.js)    -->
+    <!-- ===================================================== -->
+    <section class="sec" id="play">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>04</span> Practice bot</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">Play the</span></span><span class="lw"><span class="ln">Wallah bot</span></span></h2>
+        <p class="sec__lead" data-reveal>A full game against the computer, right on this page. No sign-up. Drag a piece, or tap it and then tap a square.</p>
+      </header>
+      <div class="bot">
+        <div class="bot__board" data-reveal><div class="board" id="botBoard" aria-label="Chess board: you against the bot"></div></div>
+        <div class="tile white bot__side" data-reveal>
+          <p class="bot__status" id="botStatus" role="status"></p>
+          <div class="seg" role="group" aria-label="Bot level" id="botLevel">
+            <button data-v="1" aria-pressed="false">Pawn<small>easy</small></button><button data-v="2" aria-pressed="true">Knight<small>medium</small></button><button data-v="3" aria-pressed="false">Queen<small>harder</small></button>
+          </div>
+          <ol class="bot__moves" id="botMoves" aria-label="Moves played"></ol>
+          <div class="row-btns">
+            <button class="pill pill--sm" id="botNew">New game</button>
+            <button class="ghost" id="botUndo">Undo</button>
+            <button class="ghost" id="botFlip">Play as Black</button>
+          </div>
+          <p class="tiny">Pawns promote to a queen automatically. The bot is for practice and has no official rating.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- COURSE TRACKS                                         -->
+    <!-- ===================================================== -->
+    <section class="sec sec--tint" id="courses">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>05</span> Four tracks</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">Start where</span></span><span class="lw"><span class="ln">you are</span></span></h2>
+        <p class="sec__lead" data-reveal>Everyone joins a track that matches their current strength, then moves up when they are ready.</p>
+      </header>
+      <ul class="cards cards--4">
+        <li class="tile yellow track" data-reveal style="--d:0"><span class="track__g" aria-hidden="true">♞&#xFE0E;</span><p class="track__r">1000–1200</p><h3>Knight</h3><p><b>Stop losing pieces.</b> Board vision, forks and pins, safe development and simple mates.</p><a class="track__a" href="#book" data-level="1000–1200">Try this track <span class="arrow-dot" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5"/></svg></span></a></li>
+        <li class="tile blue track" data-reveal style="--d:1"><span class="track__g" aria-hidden="true">♝&#xFE0E;</span><p class="track__r">1200–1400</p><h3>Bishop</h3><p><b>See further.</b> Three-move calculation, basic plans, king and pawn endgames.</p><a class="track__a" href="#book" data-level="1200–1400">Try this track <span class="arrow-dot" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5"/></svg></span></a></li>
+        <li class="tile red track" data-reveal style="--d:2"><span class="track__g" aria-hidden="true">♜&#xFE0E;</span><p class="track__r">1400–1600</p><h3>Rook</h3><p><b>Play with a plan.</b> Pawn structures, a compact repertoire and rook endgames.</p><a class="track__a" href="#book" data-level="1400–1600">Try this track <span class="arrow-dot" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5"/></svg></span></a></li>
+        <li class="tile dark track" data-reveal style="--d:3"><span class="track__g" aria-hidden="true">♛&#xFE0E;</span><p class="track__r">1600–1800</p><h3>Queen</h3><p><b>Win won games.</b> Deep calculation, converting advantages and tournament preparation.</p><a class="track__a" href="#book" data-level="1600–1800">Try this track <span class="arrow-dot" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5"/></svg></span></a></li>
+      </ul>
+      <p class="after" data-reveal>Not sure which one? <a href="#level">Take the 2-minute skill test</a>, or let the coach decide in your free demo.</p>
+    </section>
+
+    <!-- ===================================================== -->
     <!-- 4. CURRICULUM                                          -->
     <!-- ===================================================== -->
     <section class="sec" id="curriculum">
       <header class="sec__head">
-        <p class="label" data-reveal><span>03</span> The 12-week programme</p>
+        <p class="label" data-reveal><span>06</span> The 12-week programme</p>
         <h2 class="big" data-reveal><span class="lw"><span class="ln">What you’ll</span></span><span class="lw"><span class="ln">master</span></span></h2>
       </header>
 
@@ -340,11 +424,30 @@
     </section>
 
     <!-- ===================================================== -->
+    <!-- WHY CHESS WALLAH                                      -->
+    <!-- ===================================================== -->
+    <section class="sec" id="why">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>07</span> Why Chess Wallah</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">Built for the</span></span><span class="lw"><span class="ln">middle</span></span></h2>
+        <p class="sec__lead" data-reveal>Most courses are made for beginners or for masters. This one is made for the players stuck in between.</p>
+      </header>
+      <ul class="cards cards--3">
+        <li class="tile cream mini-card" data-reveal style="--d:0"><span class="mini-card__g" aria-hidden="true">♞&#xFE0E;</span><h3>Only intermediate</h3><p>Every lesson, puzzle and game is chosen for players rated 1000–1800.</p></li>
+        <li class="tile blue mini-card" data-reveal style="--d:1"><span class="mini-card__g" aria-hidden="true">♜&#xFE0E;</span><h3>Live and small</h3><p>You answer, you move, you explain. The coach hears how you think.</p></li>
+        <li class="tile yellow mini-card" data-reveal style="--d:2"><span class="mini-card__g" aria-hidden="true">♝&#xFE0E;</span><h3>A written plan</h3><p>Your three biggest leaks on paper, with 12 weeks to fix them.</p></li>
+        <li class="tile red mini-card" data-reveal style="--d:3"><span class="mini-card__g" aria-hidden="true">♛&#xFE0E;</span><h3>Your own games</h3><p>Lessons come from positions you reached, not only from famous ones.</p></li>
+        <li class="tile cream mini-card" data-reveal style="--d:4"><span class="mini-card__g" aria-hidden="true">♟&#xFE0E;</span><h3>Progress you can see</h3><p>A monthly report on tactics, attendance, homework and rating trend.</p></li>
+        <li class="tile green mini-card" data-reveal style="--d:5"><span class="mini-card__g" aria-hidden="true">♚&#xFE0E;</span><h3>Tournament practice</h3><p>Internal online events, then help choosing rated ones when you’re ready.</p></li>
+      </ul>
+    </section>
+
+    <!-- ===================================================== -->
     <!-- 5. HOW TRAINING WORKS                                  -->
     <!-- ===================================================== -->
     <section class="sec sec--tint" id="how">
       <header class="sec__head">
-        <p class="label" data-reveal><span>04</span> The process</p>
+        <p class="label" data-reveal><span>08</span> The process</p>
         <h2 class="big" data-reveal><span class="lw"><span class="ln">How training</span></span><span class="lw"><span class="ln">works</span></span></h2>
       </header>
       <ol class="steps">
@@ -356,12 +459,61 @@
     </section>
 
     <!-- ===================================================== -->
+    <!-- INSIDE A CLASS (video: CONFIG.classVideo in script.js) -->
+    <!-- ===================================================== -->
+    <section class="sec sec--ink" id="class">
+      <div class="klass">
+        <div class="live__screen" data-reveal>
+          <div class="live__bar"><span class="live__tag"><i class="live"></i>Sample lesson</span><span id="liveCount">1 / 5</span></div>
+          <div class="board" id="liveBoard" aria-hidden="true"></div>
+          <p class="live__say"><span aria-hidden="true">♚&#xFE0E;</span><q id="liveSay"></q></p>
+        </div>
+        <div>
+          <header class="sec__head">
+        <p class="label" data-reveal><span>09</span> Inside a live class</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">What a class</span></span><span class="lw"><span class="ln">feels like</span></span></h2>
+      </header>
+          <ol class="stages" id="stages" data-reveal>
+            <li><button aria-pressed="false"><b>Warm-up</b><span>Two or three quick positions to switch the brain on.</span></button></li>
+            <li><button aria-pressed="false"><b>The idea</b><span>One new concept, shown on the board and argued about.</span></button></li>
+            <li><button aria-pressed="false"><b>Your turn</b><span>Students find the moves. The coach asks why.</span></button></li>
+            <li><button aria-pressed="false"><b>Play it out</b><span>A short game from the lesson’s position.</span></button></li>
+            <li><button aria-pressed="false"><b>Homework</b><span>A focused set to do before the next class.</span></button></li>
+          </ol>
+          <div class="row-btns" data-reveal><a class="pill pill--green" href="#book">Sit in on a class</a><button class="ghost ghost--light" id="classVideo" hidden>▶ Watch a real class</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- LIVE vs RECORDED                                      -->
+    <!-- ===================================================== -->
+    <section class="sec" id="compare">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>10</span> Before you choose</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">Live vs</span></span><span class="lw"><span class="ln">recorded</span></span></h2>
+      </header>
+      <div class="tile white cmp" data-reveal>
+        <table>
+          <thead><tr><th scope="col"><span class="sr">Topic</span></th><th scope="col">Recorded course</th><th scope="col">Chess Wallah live</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">When you’re confused</th><td data-h="Recorded course">Pause and rewind</td><td data-h="Chess Wallah live">Ask, and get an answer on the spot</td></tr>
+            <tr><th scope="row">Your mistakes</th><td data-h="Recorded course">Nobody sees them</td><td data-h="Chess Wallah live">Found, named and worked on</td></tr>
+            <tr><th scope="row">Pace</th><td data-h="Recorded course">The same for everyone</td><td data-h="Chess Wallah live">Set by the students in the class</td></tr>
+            <tr><th scope="row">Homework</th><td data-h="Recorded course">Optional, unchecked</td><td data-h="Chess Wallah live">Matched to you and reviewed</td></tr>
+            <tr><th scope="row">Staying with it</th><td data-h="Recorded course">Easy to quit</td><td data-h="Chess Wallah live">A coach and a group expecting you</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
     <!-- 6. BATCHES & PRICING (prices in script.js → CONFIG)    -->
     <!-- ===================================================== -->
     <section class="sec" id="pricing">
       <header class="sec__head sec__head--row">
         <div>
-          <p class="label" data-reveal><span>05</span> Batches &amp; fees</p>
+          <p class="label" data-reveal><span>11</span> Batches &amp; fees</p>
           <h2 class="big" data-reveal><span class="lw"><span class="ln">Pick your</span></span><span class="lw"><span class="ln">format</span></span></h2>
         </div>
         <div class="toggle" data-reveal>
@@ -418,11 +570,27 @@
     </section>
 
     <!-- ===================================================== -->
+    <!-- INCLUDED IN EVERY BATCH                               -->
+    <!-- ===================================================== -->
+    <section class="sec sec--tint" id="included">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>12</span> Every batch</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">Always</span></span><span class="lw"><span class="ln">included</span></span></h2>
+        <p class="sec__lead" data-reveal>Whichever format you pick, these come with it.</p>
+      </header>
+      <ul class="cards cards--3">
+        <li class="tile yellow inc" data-reveal style="--d:0"><span class="mini-card__g" aria-hidden="true">♞&#xFE0E;</span><h3>Live coaching</h3><ul class="ticks"><li>2 live classes or sessions a week</li><li>A free assessment before you start</li><li>A track matched to your level</li><li>Notes to catch up if you miss one</li></ul></li>
+        <li class="tile blue inc" data-reveal style="--d:1"><span class="mini-card__g" aria-hidden="true">♜&#xFE0E;</span><h3>Practice</h3><ul class="ticks"><li>Weekly homework sets</li><li>Game review every month</li><li>Online practice tournaments</li><li>Free puzzles and bot on this site</li></ul></li>
+        <li class="tile white inc" data-reveal style="--d:2"><span class="mini-card__g" aria-hidden="true">♛&#xFE0E;</span><h3>For parents</h3><ul class="ticks"><li>Monthly progress report</li><li>Attendance and homework notes</li><li>Coach’s comments in every report</li><li>WhatsApp contact with the coach</li></ul></li>
+      </ul>
+    </section>
+
+    <!-- ===================================================== -->
     <!-- 7. RATING GROWTH CALCULATOR                            -->
     <!-- ===================================================== -->
     <section class="sec sec--tint" id="calculator">
       <header class="sec__head">
-        <p class="label" data-reveal><span>06</span> Rating growth calculator</p>
+        <p class="label" data-reveal><span>13</span> Rating growth calculator</p>
         <h2 class="big" data-reveal><span class="lw"><span class="ln">Where could</span></span><span class="lw"><span class="ln">12 months go?</span></span></h2>
       </header>
       <div class="calc">
@@ -455,12 +623,39 @@
     </section>
 
     <!-- ===================================================== -->
+    <!-- FIDE RATING CHANGE CALCULATOR                         -->
+    <!-- ===================================================== -->
+    <section class="sec" id="elo">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>14</span> Tournament tool</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">Rating change</span></span><span class="lw"><span class="ln">calculator</span></span></h2>
+        <p class="sec__lead" data-reveal>Played a FIDE-rated event? Add each opponent and your result to see roughly how your rating will move.</p>
+      </header>
+      <div class="elo">
+        <div class="tile white" data-reveal>
+          <div class="elo__top">
+            <label>Your rating<input id="eloMe" type="number" min="1400" max="3000" value="1500" inputmode="numeric" /></label>
+            <label>You are<select id="eloK"><option value="40">New to the FIDE list (under 30 games)</option><option value="40">Under 18 and rated below 2300</option><option value="20" selected>Any other player below 2400</option><option value="10">Has reached 2400</option></select></label>
+          </div>
+          <div class="elo__rows" id="eloRows"></div>
+          <button class="ghost" id="eloAdd">+ Add a game</button>
+        </div>
+        <div class="tile green elo__out" data-reveal style="--d:1">
+          <p class="elo__h">Rating change</p>
+          <b id="eloChange" aria-live="polite">0</b>
+          <dl><div><dt>New rating</dt><dd id="eloNew">–</dd></div><div><dt>Score</dt><dd id="eloScore">–</dd></div><div><dt>Expected</dt><dd id="eloExp">–</dd></div><div><dt>Performance</dt><dd id="eloPerf">–</dd></div></dl>
+          <p class="tiny">Estimate using the standard Elo formula and FIDE’s K-factors, with rating gaps capped at 400. FIDE’s own published figure is the official one.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
     <!-- 8. STUDENT RESULTS (replace placeholders with real ones) -->
     <!-- ===================================================== -->
     <section class="sec" id="results">
       <header class="sec__head sec__head--row">
         <div>
-          <p class="label" data-reveal><span>07</span> Student results</p>
+          <p class="label" data-reveal><span>15</span> Student results</p>
           <h2 class="big" data-reveal><span class="lw"><span class="ln">In their</span></span><span class="lw"><span class="ln">own words</span></span></h2>
         </div>
         <div class="carousel__nav" data-reveal>
@@ -486,6 +681,10 @@
           </figure>
         </div>
       </div>
+
+      <!-- Student cards: edit STUDENTS in script.js -->
+      <div class="wall__head" data-reveal><h3>Student milestones</h3><div class="wall__nav"><button class="circle circle--line" id="wallPrev" aria-label="Previous students">←</button><button class="circle" id="wallNext" aria-label="More students">→</button></div></div>
+      <ul class="wall" id="wall" tabindex="0" aria-label="Student milestones"></ul>
     </section>
 
     <!-- ===================================================== -->
@@ -499,7 +698,7 @@
           <small>[Coach photo]</small>
         </div>
         <div class="coach__info">
-          <p class="label" data-reveal><span>08</span> Meet your coach</p>
+          <p class="label" data-reveal><span>16</span> Meet your coach</p>
           <h2 class="big" data-reveal><span class="lw"><span class="ln">[Coach</span></span><span class="lw"><span class="ln">Name]</span></span></h2>
           <p class="coach__title" data-reveal>[FIDE Rated Coach / FM / Arena CM] · [India, IST]</p>
           <p data-reveal>[Short story: how you started playing, what your own plateau felt like, and why you coach intermediate players. Keep it to 3–4 sentences.]</p>
@@ -525,7 +724,7 @@
     <section class="sec" id="faq">
       <div class="faq-wrap">
         <header class="sec__head">
-          <p class="label" data-reveal><span>09</span> Questions</p>
+          <p class="label" data-reveal><span>17</span> Questions</p>
           <h2 class="big" data-reveal><span class="lw"><span class="ln">Asked</span></span><span class="lw"><span class="ln">often</span></span></h2>
         </header>
         <div class="faq" data-reveal>
@@ -537,7 +736,26 @@
           <details><summary>Will I play tournaments?</summary><p>Yes. We run internal online tournaments every month and help students choose and prepare for rated FIDE events when they’re ready.</p></details>
           <details><summary>What is your refund policy?</summary><p>[Your refund policy, e.g. “If you’re not happy after your first paid week, we refund the rest of the month in full.”]</p></details>
           <details><summary>How are parents kept updated?</summary><p>Parents get a monthly progress report (rating trend, attendance, homework and the coach’s notes) and can message the coach on WhatsApp at any time.</p></details>
+          <details><summary>Can I switch between group and 1-on-1?</summary><p>Yes. Tell the coach and we’ll move you when a suitable slot is free. Fees change to the new format from that point.</p></details>
+          <details><summary>Is live online coaching as good as offline?</summary><p>For chess it works very well. Everyone shares one board, the coach sees each move as it’s made, and there’s no travel. What matters more is group size and whether you’re asked to think out loud.</p></details>
+          <details><summary>I’m a complete beginner. Can I join?</summary><p>This programme starts at roughly 1000, so it would move too fast for a first-timer. Message us anyway and we’ll tell you honestly what to do first.</p></details>
+          <details><summary>What happens in the free demo?</summary><p>You solve a few positions, talk through one of your own games if you have one, and hear which track and batch would suit you. There’s nothing to pay and no obligation to join.</p></details>
         </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- GUIDE (short articles)                                -->
+    <!-- ===================================================== -->
+    <section class="sec sec--tint" id="guide">
+      <header class="sec__head">
+        <p class="label" data-reveal><span>18</span> Free guide</p>
+        <h2 class="big" data-reveal><span class="lw"><span class="ln">Stuck? Read</span></span><span class="lw"><span class="ln">this first</span></span></h2>
+      </header>
+      <div class="guide">
+        <article class="tile white" data-reveal><h3>Why ratings stall</h3><p>Early on, rating comes from not hanging pieces. Around 1200 that stops being enough, because your opponents don’t hang them either.</p><details><summary>Read more</summary><p>The usual response is to play more games. But more games mostly rehearse the habits you already have. What changes results is slower: pick your last five losses, find the first moment you were clearly worse, and write one sentence on why. Three of the five will usually share a cause. That cause is your syllabus.</p></details></article>
+        <article class="tile yellow" data-reveal style="--d:1"><h3>A week that works</h3><p>You don’t need three hours a day. You need the same thirty minutes, most days, spent on the right things.</p><details><summary>Read more</summary><p>Try fifteen minutes of puzzles where you write the whole line before moving, five days a week. Add two longer games of at least fifteen minutes a side, and go through each one without an engine first. Spend one session on an endgame. Leave openings for whatever time is left.</p></details></article>
+        <article class="tile blue" data-reveal style="--d:2"><h3>For parents</h3><p>You don’t need to know chess to help. You only need to ask better questions than “did you win?”</p><details><summary>Read more</summary><p>Ask which move they were proud of, and which one they’d take back. Expect the rating to dip as well as climb, because children often get worse for a short while when they change how they think. Keep screens for chess apart from screens for videos, and let a bad tournament be finished by dinner time.</p></details></article>
       </div>
     </section>
 
@@ -547,7 +765,7 @@
     <section class="sec" id="book">
       <div class="book tile dark">
         <div class="book__copy">
-          <p class="label label--light" data-reveal><span>10</span> Free demo class</p>
+          <p class="label label--light" data-reveal><span>19</span> Free demo class</p>
           <h2 class="big" data-reveal><span class="lw"><span class="ln">Your next</span></span><span class="lw"><span class="ln">200 points</span></span><span class="lw"><span class="ln">start here</span></span></h2>
           <p class="sec__lead" data-reveal>Tell us a little about yourself. We’ll reply on WhatsApp within [24 hours] to fix a time for your free demo and assessment.</p>
           <ul class="ticks" data-reveal>
@@ -584,8 +802,8 @@
 
           <div class="form__success" id="formSuccess" hidden>
             <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M14 27l8 8 16-17" /></svg>
-            <h3>You’re on the board!</h3>
-            <p>Thanks, <span id="successName"></span>. We’ll message you on WhatsApp soon.</p>
+            <h3>One last tap</h3>
+            <p>Thanks, <span id="successName"></span>. <span id="successText"></span></p>
             <a class="pill pill--green" id="successWa" target="_blank" rel="noopener">Send details on WhatsApp now</a>
           </div>
         </form>
@@ -603,7 +821,7 @@
       </div>
       <nav aria-label="Footer">
         <h4>Explore</h4>
-        <a href="#level">Skill test</a><a href="#curriculum">Curriculum</a><a href="#pricing">Batches &amp; fees</a><a href="#faq">FAQ</a>
+        <a href="#courses">Course tracks</a><a href="#curriculum">Curriculum</a><a href="#play">Play the bot</a><a href="#level">Skill test</a><a href="#elo">Rating calculator</a><a href="#guide">Guide</a><a href="#pricing">Batches &amp; fees</a><a href="#faq">FAQ</a>
       </nav>
       <div>
         <h4>Contact</h4>
@@ -627,6 +845,36 @@
     </div>
   </footer>
 
+  <!-- ===================================================== -->
+  <!-- BOOKING POPUP (5 steps)                                -->
+  <!-- ===================================================== -->
+  <dialog class="bk" id="bk" aria-labelledby="bkTitle">
+    <button class="bk__x" id="bkClose" aria-label="Close">×</button>
+    <p class="label"><span>♞&#xFE0E;</span> Free demo class</p>
+    <div class="bk__bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <form id="bkForm" novalidate>
+      <h2 id="bkTitle" tabindex="-1"></h2>
+      <div class="bk__step" data-title="How old is the player?" hidden><div class="bk__opts"><button type="button" data-k="age" data-v="8–10"><i aria-hidden=true>♟&#xFE0E;</i>8–10</button><button type="button" data-k="age" data-v="11–13"><i aria-hidden=true>♞&#xFE0E;</i>11–13</button><button type="button" data-k="age" data-v="14–17"><i aria-hidden=true>♝&#xFE0E;</i>14–17</button><button type="button" data-k="age" data-v="18+"><i aria-hidden=true>♜&#xFE0E;</i>18+</button></div></div>
+      <div class="bk__step" data-title="What’s your level?" hidden><div class="bk__opts"><button type="button" data-k="level" data-v="1000–1200">1000–1200</button><button type="button" data-k="level" data-v="1200–1400">1200–1400</button><button type="button" data-k="level" data-v="1400–1600">1400–1600</button><button type="button" data-k="level" data-v="1600–1800">1600–1800</button><button type="button" data-k="level" data-v="Not rated yet">Not rated yet</button><button type="button" data-k="level" data-v="Not sure">Not sure</button></div></div>
+      <div class="bk__step" data-title="Which format?" hidden><div class="bk__opts"><button type="button" data-k="format" data-v="Group Batch"><i aria-hidden=true>♟&#xFE0E;</i>Group Batch</button><button type="button" data-k="format" data-v="Small Group"><i aria-hidden=true>♞&#xFE0E;</i>Small Group</button><button type="button" data-k="format" data-v="1-on-1 Private"><i aria-hidden=true>♛&#xFE0E;</i>1-on-1 Private</button><button type="button" data-k="format" data-v="Help me choose"><i aria-hidden=true>♚&#xFE0E;</i>Help me choose</button></div></div>
+      <div class="bk__step" data-title="When suits you?" hidden><div class="bk__opts"><button type="button" data-k="slot" data-v="Weekday morning">Weekday morning</button><button type="button" data-k="slot" data-v="Weekday evening">Weekday evening</button><button type="button" data-k="slot" data-v="Weekend morning">Weekend morning</button><button type="button" data-k="slot" data-v="Weekend evening">Weekend evening</button></div></div>
+      <div class="bk__step" data-title="Where do we reach you?" hidden>
+        <label>Name<input name="name" autocomplete="name" placeholder="Player or parent" /></label>
+        <label for="bkPhone">WhatsApp number</label>
+        <div class="bk__phone"><label class="sr" for="bkCode">Country code</label><select name="code" id="bkCode"><option value="+91">IN +91</option><option value="+971">AE +971</option><option value="+966">SA +966</option><option value="+974">QA +974</option><option value="+1">US/CA +1</option><option value="+44">UK +44</option><option value="+61">AU +61</option><option value="+64">NZ +64</option><option value="+65">SG +65</option><option value="+60">MY +60</option><option value="+977">NP +977</option><option value="+94">LK +94</option><option value="+49">DE +49</option></select><input name="phone" id="bkPhone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="98765 43210" /></div>
+      </div>
+      <div class="bk__step" data-title="One last tap" hidden>
+        <p id="bkDone"></p>
+        <a class="pill pill--green pill--block" id="bkWa" target="_blank" rel="noopener">Send on WhatsApp</a>
+      </div>
+      <p class="form__error" id="bkError" role="alert"></p>
+      <div class="bk__foot"><button type="button" class="ghost" id="bkBack">Back</button><button type="submit" class="pill pill--sm" id="bkNext">Next</button></div>
+    </form>
+  </dialog>
+
+  <!-- Sticky booking bar -->
+  <div class="dock" id="dock"><span>Free demo class with the coach</span><a class="pill pill--sm" href="#book">Book now</a></div>
+
   <!-- Floating WhatsApp button -->
   <a class="wa-float js-wa" href="#" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7a.6.6 0 0 0 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.9 1 3.9.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>
@@ -642,6 +890,7 @@
 
   <div class="kcursor" id="kcursor" aria-hidden="true">♞&#xFE0E;</div>
 
-  <script src="script.js?v=2"></script>
+  <script src="chess-engine.js?v=3"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>
